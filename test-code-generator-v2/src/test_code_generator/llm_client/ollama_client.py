@@ -11,7 +11,11 @@ logger = logging.getLogger(__name__)
 
 # context window used when neither the caller nor the environment asks for one:
 # the runtime default (4096) is too small for the batch prompts, the model maximum is too large for the 70B
-DEFAULT_NUM_CTX = 65536
+DEFAULT_NUM_CTX = 32768
+
+# single switch for the whole run: True asks thinking models for their reasoning,
+# False keeps the previous behaviour. Change only this value; launch commands stay unchanged.
+ENABLE_THINKING = False
 
 
 def _model_defaults(model: str):
@@ -52,7 +56,7 @@ class OllamaClient(BaseLLMClient):
     A wrapper over Ollama to interact with
     """
 
-    def __init__(self, model: str = "llama3", timeout: int = 120, num_ctx: int = None, disable_thinking: bool = True,
+    def __init__(self, model: str = "llama3", timeout: int = 120, num_ctx: int = None, disable_thinking: bool = None,
                  allow_offloading: bool = None, keep_alive: str = None):
         """
         Initialize OllamaClient
@@ -74,6 +78,9 @@ class OllamaClient(BaseLLMClient):
         self.num_ctx = num_ctx or int(os.environ.get("GEN2E2_NUM_CTX", 0)) or DEFAULT_NUM_CTX
         # the pinned client (0.4.8) has no capabilities in ShowResponse, so the probe never matched:
         # reasoning is disabled unconditionally (think: false is harmless for non-thinking models)
+        # explicit argument wins; otherwise the single ENABLE_THINKING switch decides
+        if disable_thinking is None:
+            disable_thinking = not ENABLE_THINKING
         self.disable_thinking = disable_thinking
         self.allow_offloading = allow_offloading if allow_offloading is not None else _env_flag("GEN2E2_ALLOW_OFFLOADING", False)
         self.keep_alive = keep_alive or os.environ.get("GEN2E2_KEEP_ALIVE", "30m")
@@ -108,9 +115,7 @@ class OllamaClient(BaseLLMClient):
                 # without this the runtime unloads the model after every answer and reloads it on the next call
                 "keep_alive": self.keep_alive
             }
-            if self.disable_thinking:
-                # thinking models: no reasoning, only the final answer is generated
-                payload["think"] = False
+            payload["think"] = not self.disable_thinking
 
             # the installed ollama client does not expose think and num_ctx, so the request is sent
             # through its own client, which keeps the same host and error handling

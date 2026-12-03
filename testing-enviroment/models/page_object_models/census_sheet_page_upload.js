@@ -10,6 +10,7 @@ export class CensusSheetPageUpload {
     // Locators
     this.uploadButton = page.locator('#modal_upload_censustechsheet_btn');
     this.fileInput = page.locator('input[type="file"][accept*=".xml"]').first();
+    this.uploadSuccessMessage = page.getByText('Scheda censimento caricata con successo', { exact: true });
   }
 
   async waitForUploadSchedaModalButton() {
@@ -40,5 +41,13 @@ export class CensusSheetPageUpload {
 
   async clickUploadApplyButton() {
     await this.page.locator('.modal.show').getByRole('button', { name: 'Applica' }).click();
+  }
+
+  async waitForUploadSuccess() {
+    await this.uploadSuccessMessage.waitFor({ state: 'visible', timeout: 20000 });
+  }
+
+  async isUploadSuccessVisible() {
+    return await this.uploadSuccessMessage.isVisible();
   }
 }

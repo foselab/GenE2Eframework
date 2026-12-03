@@ -7,6 +7,12 @@ export class CensusSheetPage {
     
     // Locators
     this.searchInput = page.getByPlaceholder('Cerca');
+    this.detailReadOnlyMessage = page.getByText('Scheda in modalità sola lettura', { exact: true });
+    this.detailGeneralDataHeading = page.getByText('Dati Generali', { exact: true }).first();
+    this.detailPodTree = page.locator('#censustechsheet_tree_pods');
+    this.detailHomogeneousAreaTree = page.locator('#censustechsheet_tree_has');
+    this.detailAreaTab = page.locator('#form_cts_tab_area_data_0');
+    this.detailAreaNameInput = page.locator('#AreaID_area_Area');
     this.uploadButton = page.locator('#modal_upload_censustechsheet_btn');
     this.fileInput = page.locator('input[type="file"]');
     this.okButton = page.getByRole('button', { name: 'OK' });
@@ -19,6 +25,8 @@ export class CensusSheetPage {
     this.confirmDeleteButton = page.locator('button.swal2-confirm.btn.fw-bold.btn-danger').first();
     this.cancelDeleteButton = page.locator('button.swal2-cancel.btn.fw-bold.btn-active-light-primary').first();
     this.confirmButton = page.locator('button.swal2-confirm.btn.fw-bold.btn-primary').first();
+    this.deleteSuccessMessage = page.locator('.swal2-html-container').filter({ hasText: "E' stato eliminato" }).first();
+    this.deleteSuccessButton = page.getByRole('button', { name: 'Ok, vai alla tabella!' }).first();
     
     // Column headers
     this.azioniColumn = page.getByLabel('Azioni');
@@ -85,6 +93,27 @@ export class CensusSheetPage {
     await this.page.waitForLoadState('networkidle').catch(() => {});
   }
 
+  async waitForDetailPage() {
+    await this.page.waitForURL(/censustechsheet\//, { timeout: 20000 });
+    await this.detailReadOnlyMessage.waitFor({ state: 'visible', timeout: 20000 });
+  }
+
+  async getDetailPodsCount() {
+    return await this.detailPodTree.locator('.jstree-node').count();
+  }
+
+  async getDetailHomogeneousAreasCount() {
+    return await this.detailHomogeneousAreaTree.locator('.jstree-node').count();
+  }
+
+  async clickFirstPod() {
+    await this.detailPodTree.locator('.jstree-anchor').first().click();
+  }
+
+  async isDetailReadOnly() {
+    return await this.detailReadOnlyMessage.isVisible();
+  }
+
   async getRowsCount() {
     return await this.page.locator('table tbody tr').count();
   }
@@ -114,7 +143,11 @@ export class CensusSheetPage {
 
   async clickConfirmAzioneDelete() {
     await this.page.locator('button.swal2-confirm.btn.fw-bold.btn-danger').first().click();
-    await this.page.locator('button.swal2-confirm.btn.fw-bold.btn-primary').first().click();
+    await this.deleteSuccessMessage.waitFor({ state: 'visible', timeout: 10000 });
+  }
+
+  async clickDeleteSuccessButton() {
+    await this.deleteSuccessButton.click();
   }
 
   async clickCancelAzioneDelete() {
