@@ -407,7 +407,10 @@ for _m in dict.fromkeys(data.base_model):
     BASE_COLOR.setdefault(_m, next(_extra, KIT['grey']))
 LABEL = {m: m.replace('-thinking', '\n+thinking') for m in MODEL_ORDER}
 SHORT = {m: m.replace('-thinking', '+think') for m in MODEL_ORDER}
-HATCH_THINK = '//////'
+HATCH_THINK = 'thinking'  # marker for the thinking variants: light fill and dashed border (no hatch patterns,
+                           # which several PDF viewers do not render)
+ALPHA_THINK = 0.15
+DASH_THINK = (0, (2.5, 1.2))
 
 
 def fill(c):
@@ -415,8 +418,17 @@ def fill(c):
 
 
 def bar(ax, x, h, color, width, hatch=None, **kw):
-    return ax.bar(x, h, width=width, facecolor=fill(color), edgecolor=color, linewidth=0.7, hatch=hatch,
-                  zorder=2, **kw)
+    if hatch:  # thinking variant
+        return ax.bar(x, h, width=width, facecolor=to_rgba(color, ALPHA_THINK), edgecolor=color, linewidth=1.2,
+                      linestyle=DASH_THINK, zorder=2, **kw)
+    return ax.bar(x, h, width=width, facecolor=fill(color), edgecolor=color, linewidth=0.7, zorder=2, **kw)
+
+
+def bar_patch(color, label, thinking=False):
+    if thinking:
+        return Patch(facecolor=to_rgba(color, ALPHA_THINK), edgecolor=color, linewidth=1.2, linestyle=DASH_THINK,
+                     label=label)
+    return Patch(facecolor=fill(color), edgecolor=color, linewidth=0.7, label=label)
 
 
 def errbar(ax, x, y, lo, hi, capsize=1.5, lw=0.7):
@@ -453,7 +465,7 @@ H_RAW = Line2D([], [], marker='o', markersize=3.2, markerfacecolor='white', mark
                markeredgewidth=0.7, linestyle='none', label='Passed without human fix')
 H_EXEC = Line2D([], [], marker='_', markersize=6, markeredgewidth=1.1, color=INK, linestyle='none',
                 label='Executed')
-H_THINK = Patch(facecolor='white', edgecolor=KIT['grey'], hatch=HATCH_THINK, label='Thinking on')
+H_THINK = bar_patch(KIT['grey'], 'Thinking on (light, dashed)', thinking=True)
 
 
 def save(fig, name):
@@ -467,7 +479,7 @@ def save(fig, name):
 # 36 bars in 4.8 in leave ~0.13 in per bar, too narrow for `S0`...`B2` tick labels at 7 pt, so the figure is
 # split in two rows (single / batch processing); within each model the three bars are zero-, one-, few-shot.
 # Bar = passed with parent fix (95% CI); circle = passed without human fix; dash = executed.
-# Hatched bars = thinking variants (same colour as the model without thinking).
+# Light bars with a dashed border = thinking variants (same colour as the model without thinking).
 
 # %%
 def model_positions(gap=0.8):
@@ -641,7 +653,7 @@ for ax in axes:
     ax.tick_params(axis='x', length=0)
     ax.set_xlim(-0.6, len(x) - 0.4)
     ygrid(ax)
-handles = [Patch(facecolor=fill(c), edgecolor=c, hatch=h, label=l) for _, l, c, h in OFF_ON] + [H_RAW]
+handles = [bar_patch(c, l, thinking=bool(h)) for _, l, c, h in OFF_ON] + [H_RAW]
 fig.legend(handles=handles, loc='outside lower center', ncol=3, frameon=False)
 save(fig, 'fig3_thinking_ablation')
 plt.show()
