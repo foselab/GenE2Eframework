@@ -9,10 +9,12 @@
 # * **Unit of analysis**: one generated test (configuration x test case); 22 test cases per configuration
 #   (18 baseline test cases + the happy paths of 4 parent use cases).
 #   Tests that were not generated or not executable count as failures (denominator = all test cases).
-# * **Outcomes**: *executed* (not "Non eseguibile" / "Non generato"); *passed with parent fix*
-#   ("Passato", including the children that pass only after a human corrected their failing parent test);
-#   *passed without human fix* ("Passato", not unlocked by a parent fix, and no human fix of the formatting).
-#   Some tests are expected to fail because of real defects or missing pieces of the portal.
+# * **Outcomes**: *executed* (not "Not executable" / not generated); *passed with parent fix*
+#   ("Passed", including the children executed with a parent test corrected by hand);
+#   *passed without human fix* ("Passed", and neither the test nor any of the parent tests it imports was corrected
+#   by hand); *correct* (`correct_test` = yes: the expert judged the test correct, which includes the tests that
+#   fail because of real defects or missing pieces of the portal, and excludes passing tests with missing or weak
+#   assertions).
 # * **Uncertainty**: 95% percentile bootstrap over test cases (the 22 test cases are resampled with the same
 #   resamples for every configuration, N = 10,000, fixed seed); proportions are pooled over the rows of a group.
 #   Times and tokens are summarised with median and interquartile range (IQR).
@@ -20,22 +22,25 @@
 #   for execution), and the rows of a use case repeat the values of the call. Per-test-case cost = cost of the
 #   call / number of test cases generated in the call (from the input test cases in `TEST_CASES_DIR`).
 #
-# Inputs (`DATA_DIR`): the summary workbooks `generazioni-*.xlsx` (sheet `Sheet`: one row per configuration and
-# test case, outcome in `passed`, human fixes encoded as fill colours of `passed`; sheet `Riepilogo`: summary per
-# configuration) and the metric reports `output/{processing}/{prompting}/{model}/{UC}/{UC}.xlsx` written by the
-# orchestrator (also for CodeLlama, which has no execution outcome).
-# For the final runs, drop them in a new folder with the same format and change `DATA_DIR`.
+# Inputs (`DATA_DIR`, see its `README.md`): the summary workbooks `generazioni-*.xlsx` (sheet `Results`: one row per
+# configuration and test case, outcome in `passed`, expert judgement in `correct_test` and `note`, lexical metrics
+# against the baseline; sheet `Summary`: summary per configuration), the metric reports
+# `output/{processing}/{prompting}/{model}/{UC}/{UC}.xlsx` written by the orchestrator (one row per LLM call), the
+# generated code in `output/` (imports between test cases = parent -> child dependencies), and the parent tests
+# corrected by hand in `edited/{processing}/{prompting}/{model}/{UC}-edited/`.
+# Energy per call = average power during the LLM call (`gpu_power_avg_w`, `cpu_power_avg_w`, sampled around the
+# whole call) x duration of the call (`time_total`).
 #
 # Outputs (PDF figures sized for a 4.8 in text width + CSV tables) go to `analysis/plots/`.
 
 # %%
 import json
+import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mtick
 import numpy as np
-import openpyxl
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap, to_rgba
 from matplotlib.lines import Line2D
@@ -43,7 +48,7 @@ from matplotlib.patches import Patch
 from scipy import stats
 
 # ---- parameters -------------------------------------------------------------------------------------------
-DATA_DIR = Path('data/results30-11')                                      # summary workbooks + output/ reports
+DATA_DIR = Path('data/results7-12')                                     # summary workbooks + output/ reports
 TEST_CASES_DIR = Path('../test-code-generator-v2/input_files/test_cases')  # input test cases (batch sizes)
 OUT_DIR = Path('plots')
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -69,30 +74,32 @@ pd.set_option('display.max_columns', 40)
 # |---|---|
 # | `model`, `base_model`, `thinking`, `processing`, `prompting` | configuration |
 # | `test_case`, `use_case` | test case id (e.g. `UC1_TC1`) and its use case (`UC1`, the id before the last `_TC`) |
-# | `outcome` | raw outcome (`Passato`, `Fallito`, `Non eseguibile`, `Non generato`) |
-# | `fix_fill` | human fix of parents: `parent_blocking` (orange), `child_fixed_pass` (green), `child_fixed_fail` (red), `none` |
+# | `outcome` | raw outcome (`Passed`, `Failed`, `Not executable`, `Not generated` = no test generated) |
+# | `correct`, `note` | expert judgement of the test (`correct_test` = yes) and reason when it is not correct |
+# | `fix_fill` | human fix of parents: `parent_blocking` (failing parent corrected by hand), `child_fixed_pass` / `child_fixed_fail` (passing / failing test that imports a corrected parent), `none` |
 # | `generated`, `executed`, `passed_fix`, `passed_raw` | outcomes (see the header) |
-# | `formatting_error`, `human_fix` | formatting error of the response, human fix of the formatting |
+# | `formatting_error`, `human_fix` | formatting error of the response, human fix of the formatting (not recorded any more: False) |
 # | `call_*` | metrics of the LLM call (shared by the rows of a use case in batch mode) |
 # | `batch_size` | test cases generated by the call (1 in single mode) |
 # | `tokens_prompt`, `tokens_response`, `time_generation`, `thinking_chars` | per test case (call / `batch_size`) |
-# | `energy_gpu_j`, `energy_cpu_j`, `energy_j` | optional: energy per test case (if per-call columns `energy_gpu_j`, `energy_cpu_j` exist) |
-# | `compiled`, `executed_ok`, `bleu`, `codebleu`, `cosine`, `browser` | optional, not available yet |
+# | `energy_gpu_j`, `energy_cpu_j`, `energy_j`, `energy_wh` | energy per test case (average power x call duration / `batch_size`) |
+# | `bleu`, `codebleu`, `cosine` | similarity to the baseline test |
+# | `compiled`, `executed_ok`, `browser` | optional, not available |
 
 # %%
-FILL = {'FFFFC000': 'parent_blocking', 'FF92D050': 'child_fixed_pass', 'FFFF7C80': 'child_fixed_fail'}
 YES = {'yes', 'si', 'sì', 'true', '1', 'y'}
-NOT_EXECUTED = {'Non eseguibile', 'Non generato'}
+NOT_EXECUTED = {'Not executable', 'Not generated'}
 # optional per-row columns: name in the input (lower case) -> name in the table
 OPTIONAL = {
-    'energy_gpu_j': 'energy_gpu_j', 'energy_cpu_j': 'energy_cpu_j',          # per call (divided by batch size)
     'compiled': 'compiled', 'compilation_success': 'compiled',
     'executed_ok': 'executed_ok', 'execution_without_error': 'executed_ok',
     'bleu': 'bleu', 'bleu_score': 'bleu', 'codebleu': 'codebleu', 'code_bleu': 'codebleu',
     'cosine': 'cosine', 'cosine_similarity': 'cosine', 'browser': 'browser',
 }
-PER_CALL = ['n_tokens_prompt', 'n_tokens_response', 'time', 'time_load', 'time_generation', 'thinking_chars',
+PER_CALL = ['n_tokens_prompt', 'n_tokens_response', 'time_total', 'time_load', 'time_generation', 'thinking_chars',
             'energy_gpu_j', 'energy_cpu_j']
+IMPORT_RE = re.compile(r"from\s+['\"]\.\./([^/'\"]+)/([^/'\"]+)\.functions\.js['\"]")
+CODE_DIR = {'single': 'single', 'batch': 'batch-essentials'}  # generated code of the rows in the workbooks
 
 
 def to_bool(x):
@@ -116,42 +123,76 @@ def batch_sizes(test_cases_dir: Path) -> dict:
     return sizes
 
 
-def read_fills(path: Path, n_rows: int) -> list:
-    ws = openpyxl.load_workbook(path)['Sheet']
-    j = [c.value for c in ws[1]].index('passed')
+def parents_of(data_dir: Path, processing, prompting, model, tc) -> set:
+    """Test cases whose functions the generated code of `tc` imports (other use cases only)."""
+    d = data_dir / 'output' / CODE_DIR.get(processing, processing) / prompting / model / use_case_of(tc)
+    out = set()
+    for f in d.glob(f'{tc}.*.js'):
+        out |= {m[1] for m in IMPORT_RE.findall(f.read_text(encoding='utf-8', errors='ignore'))}
+    return out - {tc}
+
+
+def edited_tests(data_dir: Path) -> set:
+    """(processing, prompting, model, test case) of the generated tests corrected by hand."""
+    return {(f.parts[-5], f.parts[-4], f.parts[-3], f.name.split('.functions')[0].split('.spec')[0])
+            for f in (data_dir / 'edited').glob('*/*/*/*-edited/*.js')}
+
+
+def parent_fixes(df: pd.DataFrame, data_dir: Path) -> pd.Series:
+    """Fix status of each row from the hand-corrected parents and the import graph (transitive)."""
+    edited = edited_tests(data_dir)
+    keys = list(zip(df.processing, df.prompting, df.model, df.test_case))
+    parents = {k: parents_of(data_dir, *k) for k in keys}
+
+    def fixed_ancestor(k, seen=()):
+        for p in parents.get(k, ()):
+            kp = k[:3] + (p,)
+            if kp in seen:
+                continue
+            if kp in edited or fixed_ancestor(kp, seen + (k,)):
+                return True
+        return False
+
     out = []
-    for row in ws.iter_rows(min_row=2, max_row=n_rows + 1):
-        c = row[j]
-        rgb = c.fill.fgColor.rgb if c.fill is not None and c.fill.fill_type else None
-        out.append(FILL.get(rgb, 'none'))
-    return out
+    for k, passed in zip(keys, df.outcome == 'Passed'):
+        if k in edited:
+            out.append('parent_blocking')
+        elif fixed_ancestor(k):
+            out.append('child_fixed_pass' if passed else 'child_fixed_fail')
+        else:
+            out.append('none')
+    unmatched = edited - set(keys)
+    if unmatched:
+        print('WARNING: corrected tests without a row in the workbooks:', sorted(unmatched))
+    return pd.Series(out, index=df.index)
 
 
 def load_results(data_dir: Path, sizes: dict) -> pd.DataFrame:
     frames = []
     for path in sorted(data_dir.glob('generazioni-*.xlsx')):
-        d = pd.read_excel(path, sheet_name='Sheet')
-        d['fix_fill'] = read_fills(path, len(d))
+        d = pd.read_excel(path, sheet_name='Results')
         d['source'] = path.name
         frames.append(d)
     raw = pd.concat(frames, ignore_index=True)
     raw = raw.rename(columns={c: OPTIONAL[c.strip().lower()] for c in raw.columns if c.strip().lower() in OPTIONAL})
+    note = raw['note'].fillna('').astype(str).str.strip()
+    outcome = raw['passed'].astype(str).str.strip().where(note != 'no generation', 'Not generated')
     df = pd.DataFrame({
         'model': raw['model'].astype(str), 'processing': raw['processing'].astype(str),
         'prompting': raw['configuration'].astype(str), 'test_case': raw['Test_Case'].astype(str),
-        'outcome': raw['passed'].astype(str).str.strip(), 'fix_fill': raw['fix_fill'],
-        'formatting_error': raw['errore_formattazione'].map(to_bool),
-        'human_fix': raw['Required human fix'].map(to_bool),
-        'reasoning': raw['reasoning'].astype(str), 'gpu_cpu': raw['gpu_cpu'].astype(str),
+        'outcome': outcome, 'correct': raw['correct_test'].map(to_bool), 'note': note,
+        'formatting_error': raw['format_error'].map(to_bool), 'human_fix': False,
+        'gpu_cpu': raw['model_loaded_in_gpu'].fillna('n/d').astype(str),
         'num_ctx': raw['num_ctx'], 'source': raw['source'],
     })
+    df['fix_fill'] = parent_fixes(df, data_dir)
     df['use_case'] = df['test_case'].map(use_case_of)
-    df['thinking'] = df['model'].str.endswith('-thinking') | (df['reasoning'].str.lower() == 'on')
+    df['thinking'] = df['model'].str.endswith('-thinking')
     df['base_model'] = df['model'].str.removesuffix('-thinking')
-    df['generated'] = df['outcome'] != 'Non generato'
+    df['generated'] = df['outcome'] != 'Not generated'
     df['executed'] = ~df['outcome'].isin(NOT_EXECUTED)
-    df['passed_fix'] = df['outcome'] == 'Passato'
-    df['passed_raw'] = df['passed_fix'] & (df['fix_fill'] != 'child_fixed_pass') & ~df['human_fix']
+    df['passed_fix'] = df['outcome'] == 'Passed'
+    df['passed_raw'] = df['passed_fix'] & (df['fix_fill'] == 'none') & ~df['human_fix']
     # batch size: test cases generated by the call
     df['batch_size'] = np.where(df['processing'] == 'batch', df['use_case'].map(sizes), 1).astype(float)
     missing = sorted(df.loc[df['batch_size'].isna(), 'use_case'].unique())
@@ -159,19 +200,22 @@ def load_results(data_dir: Path, sizes: dict) -> pd.DataFrame:
         print('WARNING: batch size unknown for', missing, '-> using the test cases present in the results')
         k = df.groupby(CONFIG + ['use_case'])['test_case'].transform('nunique')
         df['batch_size'] = df['batch_size'].fillna(k)
+    raw['energy_gpu_j'] = pd.to_numeric(raw['gpu_power_avg_w'], errors='coerce') * raw['time_total']
+    raw['energy_cpu_j'] = pd.to_numeric(raw['cpu_power_avg_w'], errors='coerce') * raw['time_total']
     for c in PER_CALL:
         if c in raw.columns:
             df['call_' + c] = pd.to_numeric(raw[c], errors='coerce')
     df['tokens_prompt'] = df['call_n_tokens_prompt'] / df['batch_size']
     df['tokens_response'] = df['call_n_tokens_response'] / df['batch_size']
     df['time_generation'] = df['call_time_generation'] / df['batch_size']
-    df['time_total'] = df['call_time'] / df['batch_size']
+    df['time_total'] = df['call_time_total'] / df['batch_size']
     df['thinking_chars'] = df['call_thinking_chars'] / df['batch_size']
     energy = [c for c in ('energy_gpu_j', 'energy_cpu_j') if 'call_' + c in df]
     for c in energy:
         df[c] = df['call_' + c] / df['batch_size']
     if energy:
         df['energy_j'] = df[energy].sum(axis=1, min_count=1)
+        df['energy_wh'] = df['energy_j'] / 3600
     for c in ('compiled', 'executed_ok'):
         if c in raw.columns:
             df[c] = raw[c].map(to_bool)
@@ -184,7 +228,7 @@ def load_results(data_dir: Path, sizes: dict) -> pd.DataFrame:
 
 
 def load_reports(data_dir: Path) -> pd.DataFrame:
-    """Per-call metric reports of the orchestrator (one row per LLM call), all models incl. CodeLlama."""
+    """Per-call metric reports of the orchestrator (one row per LLM call)."""
     frames = []
     for f in sorted((data_dir / 'output').glob('*/*/*/*/*.xlsx')):
         processing, prompting, model, uc = f.parts[-5:-1]
@@ -193,7 +237,8 @@ def load_reports(data_dir: Path) -> pd.DataFrame:
         frames.append(d)
     rep = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     if len(rep):
-        rep['formatting_error'] = rep['errore_formattazione'].map(to_bool)
+        rep['formatting_error'] = rep['format_error'].map(to_bool)
+        rep['gpu_cpu'] = rep['model_loaded_in_gpu'].fillna('n/d').astype(str)
     return rep
 
 
@@ -205,13 +250,14 @@ TEST_CASES = list(dict.fromkeys(data['test_case']))
 print(f'{len(data)} rows | {data.groupby(CONFIG).ngroups} configurations | {len(MODEL_ORDER)} model variants | '
       f'{len(TEST_CASES)} test cases | {len(reports)} calls in the metric reports')
 print('Outcomes:', data['outcome'].value_counts().to_dict())
-print('Human fixes of parents (fill of `passed`):', data['fix_fill'].value_counts().to_dict())
+print('Correct tests (expert):', data['correct'].value_counts().to_dict())
+print('Human fixes of parents:', data['fix_fill'].value_counts().to_dict())
 data.head()
 
 # %% [markdown]
 # ## Data checks
 #
-# Consistency between the rows, the `Riepilogo` sheet, and the metric reports; anomalies worth knowing.
+# Consistency between the rows, the `Summary` sheet, and the metric reports; anomalies worth knowing.
 
 # %%
 issues = []
@@ -223,17 +269,17 @@ if dup:
     issues.append(f'{dup} duplicated (configuration, test case) rows')
 for path in sorted(DATA_DIR.glob('generazioni-*.xlsx')):
     try:
-        r = pd.read_excel(path, sheet_name='Riepilogo').rename(columns={'configuration': 'prompting'})
+        r = pd.read_excel(path, sheet_name='Summary').rename(columns={'configuration': 'prompting'})
     except ValueError:
         continue
     g = data[data.source == path.name].groupby(CONFIG).agg(
         p=('passed_fix', 'sum'), e=('executed', 'sum'), n=('test_case', 'size')).reset_index()
     m = r.merge(g, on=CONFIG, how='outer')
-    bad = m[(m.passati != m.p) | (m.eseguiti != m.e) | (m.totali != m.n)]
-    print(f'{path.name}: Riepilogo "passati" vs passed with parent fix, "eseguiti" vs executed:',
+    bad = m[(m.passed != m.p) | (m.executed != m.e) | (m.total != m.n)]
+    print(f'{path.name}: Summary "passed" vs passed with parent fix, "executed" vs executed:',
           'consistent with the rows' if bad.empty else f'{len(bad)} mismatching configurations')
     if len(bad):
-        issues.append(f'{path.name}: Riepilogo differs from the rows\n{bad}')
+        issues.append(f'{path.name}: Summary differs from the rows\n{bad}')
 b = data[data.processing == 'batch']
 nuniq = b.groupby(CONFIG + ['use_case'])[['call_n_tokens_prompt', 'call_time_generation']].nunique()
 if (nuniq > 1).any().any():
@@ -253,13 +299,13 @@ if len(reports):
     if extra:
         print(f'Metric reports of processing modes not in the workbooks: {extra} '
               '(the batch workbook keeps the essential test cases of the batch calls)')
-ne = data[data.outcome == 'Non eseguibile']
+ne = data[data.outcome == 'Not executable']
 if len(ne):
-    issues.append(f'"Non eseguibile" rows: {ne.groupby(CONFIG).size().to_dict()} '
+    issues.append(f'"Not executable" rows: {ne.groupby(CONFIG).size().to_dict()} '
                   f'(with a formatting error: {int(ne.formatting_error.sum())})')
-ng = data[data.outcome == 'Non generato']
+ng = data[data.outcome == 'Not generated']
 if len(ng):
-    issues.append(f'"Non generato" rows (all with a formatting error: {ng.formatting_error.all()}): '
+    issues.append(f'not generated rows (all with a formatting error: {ng.formatting_error.all()}): '
                   f'{ng[CONFIG + ["test_case"]].values.tolist()}')
 hf = data[data.human_fix & data.passed_fix]
 if len(hf):
@@ -308,7 +354,7 @@ def keyrow(by, key):
     return dict(zip(by, key if isinstance(key, tuple) else (key,)))
 
 
-def rate_summary(df, by, metrics=('executed', 'passed_raw', 'passed_fix')):
+def rate_summary(df, by, metrics=('executed', 'passed_raw', 'passed_fix', 'correct')):
     """Pooled proportions per group of `by`, with 95% bootstrap intervals over test cases."""
     rows = []
     for key, g in df.groupby(by, sort=False):
@@ -364,7 +410,7 @@ def order(df, by):
 # Summary per configuration
 cnt = data.groupby(CONFIG, sort=False).agg(
     n=('test_case', 'size'), n_generated=('generated', 'sum'), n_executed=('executed', 'sum'),
-    n_passed_raw=('passed_raw', 'sum'), n_passed_fix=('passed_fix', 'sum'),
+    n_passed_raw=('passed_raw', 'sum'), n_passed_fix=('passed_fix', 'sum'), n_correct=('correct', 'sum'),
     n_parent_blocking=('fix_fill', lambda s: (s == 'parent_blocking').sum()),
     n_child_fixed_pass=('fix_fill', lambda s: (s == 'child_fixed_pass').sum()),
     n_child_fixed_fail=('fix_fill', lambda s: (s == 'child_fixed_fail').sum()),
@@ -376,8 +422,8 @@ summary = (cnt.merge(rate_summary(data, CONFIG).drop(columns='n'), on=CONFIG)
            .merge(per_pass(data, CONFIG), on=CONFIG))
 summary = order(summary, CONFIG)
 summary.to_csv(OUT_DIR / 'summary_per_configuration.csv', index=False)
-cols = CONFIG + ['n', 'n_executed', 'n_passed_raw', 'n_passed_fix', 'passed_fix', 'passed_fix_lo', 'passed_fix_hi',
-                 'passed_raw', 'time_generation_med', 'tokens_prompt_med', 'tokens_response_med']
+cols = CONFIG + ['n', 'n_executed', 'n_passed_raw', 'n_passed_fix', 'n_correct', 'passed_fix', 'passed_fix_lo',
+                 'passed_fix_hi', 'passed_raw', 'correct', 'time_generation_med', 'tokens_prompt_med', 'tokens_response_med']
 summary[cols].round(3)
 
 # %% [markdown]
@@ -469,7 +515,7 @@ H_THINK = bar_patch(KIT['grey'], 'Thinking on (light, dashed)', thinking=True)
 
 
 def save(fig, name):
-    fig.savefig(OUT_DIR / f'{name}.pdf')
+    fig.savefig(OUT_DIR / f'{name}.pdf', metadata={'CreationDate': None})  # reproducible files
     print('saved', OUT_DIR / f'{name}.pdf', '| size (in):', np.round(fig.get_size_inches(), 2))
 
 
@@ -659,6 +705,97 @@ save(fig, 'fig3_thinking_ablation')
 plt.show()
 
 # %% [markdown]
+# ### Table -- Paired comparisons and statistical tests
+#
+# Paired comparisons along each configuration dimension (the tests of the two levels are paired by the other
+# configuration dimensions and the test case). Difference of the shares in percentage points, with 95% percentile
+# bootstrap intervals over test cases (same resamples as above, so they account for the clustering of the tests by
+# test case); discordant pairs (+: only the first level passes / is correct, -: only the second) and exact McNemar test,
+# with Holm's correction over the comparisons of each metric. Model comparisons use the variants without reasoning.
+# (one group per dimension; all its comparisons have the same number of pairs.)
+# Output: `plots/statistical_tests.csv` and the LaTeX tabular `plots/tab_statistical_tests.tex` (input by the paper).
+
+# %%
+NAME = {'llama3.3': 'Llama~3.3', 'qwen3-coder': 'Qwen3-Coder', 'qwen3.8': 'Qwen3.8', 'muse-glimmer': 'Muse Glimmer'}
+TEST_METRICS = [('passed_fix', 'Passing tests'), ('correct', 'Correct tests')]
+base_rates = data[~data.thinking].groupby('base_model')['passed_fix'].mean()
+best_base = base_rates.idxmax()
+comparisons = [(f'Model: {NAME.get(best_base, best_base)} $-$ other model', NAME.get(m, m), data.model == best_base,
+                data.model == m, ['processing', 'prompting', 'test_case'])
+               for m in base_rates.sort_values(ascending=False).index if m != best_base]
+comparisons += [('Processing', 'Batch $-$ single', data.processing == 'batch', data.processing == 'single',
+                 ['model', 'prompting', 'test_case'])]
+comparisons += [('Prompting', f'{a.split("_")[0].capitalize()}-shot $-$ zero-shot', data.prompting == a,
+                 data.prompting == 'zero_shot', ['model', 'processing', 'test_case']) for a in ('one_shot', 'few_shot')]
+comparisons += [('Reasoning: on $-$ off', NAME.get(m, m), data.model == m + '-thinking', data.model == m,
+                 ['processing', 'prompting', 'test_case']) for m in paired_models]
+
+
+def holm(p):
+    p = np.asarray(p, dtype=float)
+    o = np.argsort(p)
+    adj = np.empty_like(p)
+    running = 0.0
+    for r, i in enumerate(o):
+        running = max(running, min(1.0, (len(p) - r) * p[i]))
+        adj[i] = running
+    return adj
+
+
+rows = []
+for dim, label, m1, m0, key in comparisons:
+    g1, g0 = data[m1], data[m0]
+    pair = g1.set_index(key).join(g0.set_index(key), lsuffix='_1', rsuffix='_0', how='inner')
+    row = {'dimension': dim, 'comparison': label, 'pairs': len(pair)}
+    for col, _ in TEST_METRICS:
+        d, (lo, hi) = boot_diff(g1, g0, col)
+        n10 = int((pair[col + '_1'] & ~pair[col + '_0']).sum())
+        n01 = int((~pair[col + '_1'] & pair[col + '_0']).sum())
+        row.update({f'{col}_1': g1[col].mean(), f'{col}_0': g0[col].mean(), f'{col}_diff': d, f'{col}_lo': lo,
+                    f'{col}_hi': hi, f'{col}_plus': n10, f'{col}_minus': n01,
+                    f'{col}_p': stats.binomtest(n10, n10 + n01, 0.5).pvalue if n10 + n01 else 1.0})
+    rows.append(row)
+tests = pd.DataFrame(rows)
+for col, _ in TEST_METRICS:
+    tests[col + '_p_holm'] = holm(tests[col + '_p'])
+tests.to_csv(OUT_DIR / 'statistical_tests.csv', index=False)
+
+
+def pp(v, sign=True):
+    v = round(100 * v, 1)
+    return (f'$+{v:.1f}$' if sign else f'{v:.1f}') if v > 0 else f'$-{-v:.1f}$' if v < 0 else '0.0'
+
+
+def pfmt(p):
+    return '$<0.001$' if p < 0.001 else f'{p:.3f}'
+
+
+ncol = 1 + 3 * len(TEST_METRICS)
+lines = [r'\begin{tabular}{l' + 'rrr' * len(TEST_METRICS) + '}', r'\toprule',
+         ' & ' + ' & '.join(rf'\multicolumn{{3}}{{c}}{{{t}}}' for _, t in TEST_METRICS) + r' \\',
+         ' '.join(rf'\cmidrule(lr){{{2 + 3 * i}-{4 + 3 * i}}}' for i in range(len(TEST_METRICS))),
+         r'Comparison & ' + ' & '.join(
+             [r'$\Delta$ (pp) [95\% CI] & $+$/$-$ & $p_\mathrm{Holm}$'] * len(TEST_METRICS)) + r' \\', r'\midrule']
+prev = None
+for i, r in tests.iterrows():
+    if r.dimension != prev:
+        if prev is not None:
+            lines.append(r'\addlinespace')
+        lines.append(rf'\multicolumn{{{ncol}}}{{l}}{{\emph{{{r.dimension}}} ({r.pairs} pairs)}} \\')
+    cells = [r.comparison]
+    for col, _ in TEST_METRICS:
+        cells += [f"{pp(r[col + '_diff'])} [{pp(r[col + '_lo'], False)}, {pp(r[col + '_hi'], False)}]",
+                  f"{r[col + '_plus']}/{r[col + '_minus']}", pfmt(r[col + '_p_holm'])]
+    lines.append(' & '.join(cells) + r' \\')
+    prev = r.dimension
+lines += [r'\bottomrule', r'\end{tabular}']
+(OUT_DIR / 'tab_statistical_tests.tex').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+print('saved', OUT_DIR / 'tab_statistical_tests.tex')
+show = tests[['dimension', 'comparison', 'pairs'] + [f'{c}_{s}' for c, _ in TEST_METRICS
+                                                    for s in ('1', '0', 'diff', 'lo', 'hi', 'plus', 'minus', 'p', 'p_holm')]]
+show.round(3)
+
+# %% [markdown]
 # ### Figure 4 -- Efficiency per model variant
 #
 # Per model variant and processing mode (pooled over prompting): (a) prompt tokens, (b) response tokens and
@@ -670,11 +807,11 @@ plt.show()
 has_energy = 'energy_j' in data and data['energy_j'].notna().any()
 if not has_energy:
     print('NOTE: no energy columns (energy_gpu_j / energy_cpu_j) in the input -> energy panels skipped.')
-eff_cols = ('tokens_prompt', 'tokens_response', 'time_generation') + (('energy_j',) if has_energy else ())
+eff_cols = ('tokens_prompt', 'tokens_response', 'time_generation') + (('energy_wh',) if has_energy else ())
 eff = (median_summary(data, ['model', 'processing'], cols=eff_cols)
        .merge(per_pass(data, ['model', 'processing']), on=['model', 'processing']))
 if has_energy:
-    eff = eff.merge(per_pass(data, ['model', 'processing'], col='energy_j'), on=['model', 'processing'])
+    eff = eff.merge(per_pass(data, ['model', 'processing'], col='energy_wh'), on=['model', 'processing'])
 eff = order(eff, ['model', 'processing'])
 eff.to_csv(OUT_DIR / 'efficiency_per_model.csv', index=False)
 
@@ -684,8 +821,8 @@ panels = [('tokens_prompt', '(a) Prompt tokens per test case', True, False),
           ('time_generation', '(c) Generation time per test (s)', False, False),
           ('time_generation_per_pass', '(d) Time per passing test (s)', False, True)]
 if has_energy:
-    panels += [('energy_j', '(e) Energy per test case (J)', False, False),
-               ('energy_j_per_pass', '(f) Energy per passing test (J)', False, True)]
+    panels += [('energy_wh', '(e) Energy per test case (Wh)', False, False),
+               ('energy_wh_per_pass', '(f) Energy per passing test (Wh)', False, True)]
 nrow = len(panels) // 2
 fig, axes = plt.subplots(nrow, 2, figsize=(TEXT_W, 1.5 * nrow + 0.6), sharex=True, layout='constrained')
 x = np.arange(len(MODEL_ORDER))
@@ -709,6 +846,7 @@ for ax, (c, title, k_fmt, log) in zip(axes.flat, panels):
     if log:
         ax.set_yscale('log')
         ax.yaxis.set_major_formatter(mtick.FuncFormatter(lambda v, _: f'{v:g}'))
+        ax.yaxis.set_minor_formatter(mtick.NullFormatter())
 for ax in axes[-1]:
     ax.set_xticks(x)
     ax.set_xticklabels([SHORT[m] for m in MODEL_ORDER], rotation=30, ha='right', rotation_mode='anchor')
@@ -723,7 +861,7 @@ plt.show()
 # ### Figure 5 -- Outcome per test case
 #
 # Share of the 36 configurations in which each test case passes (with parent fix / without human fix), and in
-# which its generated test is a failing parent that blocks its children (orange cells in the workbooks).
+# which its generated test is a failing parent corrected by hand to unblock its children (folder `edited/`).
 # Test cases that never pass are candidates for real defects or missing pieces of the portal.
 
 # %%
@@ -754,10 +892,10 @@ save(fig, 'fig5_outcome_per_test_case')
 plt.show()
 
 # %% [markdown]
-# ### Not yet available
+# ### Alignment with the baseline, and panels not yet available
 #
-# Panels that need fields not collected yet. The code paths are ready: they run as soon as the columns appear
-# in the input rows (`compiled` / `executed_ok`, `bleu` / `codebleu` / `cosine`, `browser`).
+# BLEU / CodeBLEU / cosine similarity against the baseline per configuration (mean, 95% bootstrap CI). The other
+# panels run as soon as their columns appear in the input rows (`compiled` / `executed_ok`, `browser`).
 
 # %%
 def config_ticks(ax, pos):
@@ -845,11 +983,10 @@ else:
     print('NOTE: results only for Chromium (no `browser` column with more than one value) -> panel skipped.')
 
 # %% [markdown]
-# ## CodeLlama and the other models: generation metrics
+# ## Generation calls: metric reports
 #
 # From the metric reports in `output/` (one row per LLM call: single = one call per test case, batch = one call per
-# use case generating all its test cases). CodeLlama has no execution outcome: its real context of 2048 tokens
-# truncated the prompts to ~1000 tokens (visible in the prompt tokens), although `num_ctx` reports 32768.
+# use case generating all its test cases, including those not kept for execution).
 
 # %%
 if len(reports):
@@ -871,96 +1008,177 @@ else:
     print('NOTE: no metric reports found under', DATA_DIR / 'output')
 
 # %% [markdown]
-# ## Numbers for the text
+# ## Numbers in the paper
+#
+# Every number of the evaluation of the Test Code Generation Module (Section 4.2: design, metrics, results) and of the
+# Discussion and Conclusion that refer to it, in the order in which they appear, with the rounding of the paper.
+# Figures 1-4 and 7 and the table of the statistical tests are generated by the cells above.
 
 # %%
-def pct(v):
-    return f'{100 * v:.1f}%'
+def pct(v, d=1):
+    return f'{100 * v:.{d}f}%'
 
 
 def ci_txt(lo, hi):
     return f'[{100 * lo:.1f}, {100 * hi:.1f}]'
 
 
+def section(t):
+    print(f'\n=== {t} ' + '=' * max(0, 100 - len(t)))
+
+
+def med(df, col):
+    return df[col].median()
+
+
 def cfg_name(m, p, q):
     return f"{m} {'S' if p == 'single' else 'B'}{SHOTS[q]}"
 
 
-print(f'Rows: {len(data)} generated tests = {data.groupby(CONFIG).ngroups} configurations x {len(TEST_CASES)} test cases')
 tot = rate_summary(data.assign(all='all'), ['all']).iloc[0]
-print(f'Overall: executed {pct(tot.executed)}, passed with parent fix {pct(tot.passed_fix)} '
-      f'{ci_txt(tot.passed_fix_lo, tot.passed_fix_hi)}, without human fix {pct(tot.passed_raw)} '
-      f'{ci_txt(tot.passed_raw_lo, tot.passed_raw_hi)}')
+nd = data[~data.thinking]  # variants without reasoning
+think_models = [m + '-thinking' for m in paired_models]
 
-print('\nTop 5 configurations (passed with parent fix):')
-for _, s in summary.sort_values(['passed_fix', 'passed_raw'], ascending=False).head(5).iterrows():
-    print(f'  {cfg_name(s.model, s.processing, s.prompting):26s} {s.n_passed_fix:2d}/{s.n} = {pct(s.passed_fix)} '
-          f'{ci_txt(s.passed_fix_lo, s.passed_fix_hi)}; without fix {s.n_passed_raw}/{s.n}; '
-          f'median time/test {s.time_generation_med:.1f} s')
-print('Top 5 configurations (passed without human fix):')
-for _, s in summary.sort_values(['passed_raw', 'passed_fix'], ascending=False).head(5).iterrows():
-    print(f'  {cfg_name(s.model, s.processing, s.prompting):26s} {s.n_passed_raw:2d}/{s.n} = {pct(s.passed_raw)} '
-          f'{ci_txt(s.passed_raw_lo, s.passed_raw_hi)}')
-print('Worst 3 configurations:')
-for _, s in summary.sort_values(['passed_fix', 'passed_raw']).head(3).iterrows():
-    print(f'  {cfg_name(s.model, s.processing, s.prompting):26s} {s.n_passed_fix}/{s.n} passed, '
-          f'{s.n_executed}/{s.n} executed')
+section('Design and metrics')
+print(f'{len(data)} generated tests = {data.groupby(CONFIG).ngroups} configurations x {len(TEST_CASES)} test cases; '
+      f'{len(MODEL_ORDER)} model variants')
+print('Share of the model in GPU memory (Ollama):', data.groupby('model')['gpu_cpu'].agg(lambda s: s.mode()[0]).to_dict())
+used = sorted({SIZES[u] for u in data.use_case.unique() if u in SIZES})
+print(f'Test cases generated per batch invocation: {min(used)} to {max(used)}; context window (num_ctx): '
+      f'{sorted(reports.num_ctx.unique().tolist())}')
+r_think = {k: np.corrcoef(g.thinking_chars, g.n_tokens_response)[0, 1]
+           for k, g in reports[reports.model.isin(think_models)].groupby(['processing', 'model'])}
+print('Pearson r between reasoning length (chars) and response tokens per invocation:',
+      {k: round(v, 3) for k, v in r_think.items()},
+      f"-> single processing: min {min(v for k, v in r_think.items() if k[0] == 'single'):.3f}")
 
-for dim in ['model', 'processing', 'prompting']:
-    print(f'\nPooled by {dim}:')
+section('Results: overview')
+print(f'{len(data)} generated tests ({data.groupby(CONFIG).ngroups} configurations x {len(TEST_CASES)} test cases)')
+
+section('EQ6: feasibility')
+print(f'Executable: {int(data.executed.sum())}/{len(data)} = {pct(data.executed.mean())}')
+print('Not generated:', data.loc[data.outcome == 'Not generated', CONFIG + ['test_case']].values.tolist())
+print('Not executable:', data.loc[data.outcome == 'Not executable', CONFIG + ['test_case']].values.tolist())
+fe = reports.groupby('processing').agg(calls=('formatting_error', 'size'), errors=('formatting_error', 'sum'))
+print('Invocations with formatting errors:', {p: f'{int(r.errors)}/{int(r.calls)}' for p, r in fe.iterrows()},
+      '| by model (batch):', reports[reports.formatting_error].groupby('model').size().to_dict())
+print(f'Correct (expert): {int(data.correct.sum())}/{len(data)} = {pct(tot.correct)} {ci_txt(tot.correct_lo, tot.correct_hi)}')
+pn = data[data.passed_fix & ~data.correct]
+fc = data[(data.outcome == 'Failed') & data.correct]
+print(f'Passing tests: {int(data.passed_fix.sum())}; judged not correct: {len(pn)}, by note: {pn.note.value_counts().to_dict()}')
+print(f'Failing tests judged correct: {len(fc)}; by test case: {fc.test_case.value_counts().to_dict()}')
+for tc in fc.test_case.value_counts().index[:1]:
+    g = data[data.test_case == tc]
+    print(f'  {tc}: passes in {int(g.passed_fix.sum())}/{len(g)} configurations, correct in {int(g.correct.sum())}/{len(g)}')
+nc = data[~data.correct]
+print(f'Not correct: {len(nc)}; by note: {nc.note.value_counts().to_dict()}')
+print(f"  missing or weak assertions (miss expect + assert debole): {int(nc.note.isin(['miss expect', 'assert debole']).sum())}")
+
+section('EQ7: alignment')
+print('Overall mean:', data[sim].mean().round(2).to_dict(), f'(n = {int(data[sim[0]].notna().sum())})')
+al_cfg = data.groupby(CONFIG)[sim].mean()
+print('Range of the configuration means:', {c: (round(al_cfg[c].min(), 2), round(al_cfg[c].max(), 2)) for c in sim})
+print('By prompting (BLEU):', data.groupby('prompting')['bleu'].mean().round(2).to_dict())
+print('By model:', data.groupby('model')[['bleu', 'codebleu']].mean().round(2).to_dict('index'))
+top = al_cfg.sort_values('bleu', ascending=False).head(1)
+print('Most similar configuration:', top.round(2).reset_index().to_dict('records'))
+print('Mean BLEU of passing / failing tests:', data.groupby('passed_fix')['bleu'].mean().round(2).to_dict())
+rho = {c: stats.spearmanr(data[c], data.passed_fix, nan_policy='omit')[0] for c in sim}
+print('Spearman rho of each metric with the outcome:', {c: round(v, 3) for c, v in rho.items()},
+      f'-> max {max(rho.values()):.2f}')
+dc = data.groupby('correct')[sim].mean()
+print('Correct vs not correct, mean difference:', (dc.loc[True] - dc.loc[False]).round(3).to_dict())
+
+section('EQ8: effectiveness')
+print(f'Passing (with parent fix): {pct(tot.passed_fix)} {ci_txt(tot.passed_fix_lo, tot.passed_fix_hi)}; '
+      f'without human fix: {pct(tot.passed_raw)} {ci_txt(tot.passed_raw_lo, tot.passed_raw_hi)}')
+rm = order(rate_summary(data, ['model']), ['model'])
+for _, s in rm.iterrows():
+    print(f'  {s.model:22s} with fix {pct(s.passed_fix)} {ci_txt(s.passed_fix_lo, s.passed_fix_hi)}  '
+          f'without fix {pct(s.passed_raw)}  correct {pct(s.correct)}')
+rb = order(rate_summary(data, ['base_model']), ['base_model'])
+print('Ranking of the base models (pooled with reasoning): passing',
+      rb.sort_values('passed_fix', ascending=False).base_model.tolist(), '| correct',
+      rb.sort_values('correct', ascending=False).base_model.tolist())
+best = summary.sort_values(['passed_fix', 'passed_raw'], ascending=False).iloc[0]
+print(f'Best configuration: {cfg_name(best.model, best.processing, best.prompting)}: {best.n_passed_fix}/{best.n} = '
+      f'{pct(best.passed_fix)} {ci_txt(best.passed_fix_lo, best.passed_fix_hi)}, without fix {best.n_passed_raw}, '
+      f'correct {best.n_correct}')
+mx = summary.n_passed_raw.max()
+print(f'Best without human fix ({mx}/22 = {pct(mx / 22)}):',
+      [cfg_name(s.model, s.processing, s.prompting) for _, s in summary[summary.n_passed_raw == mx].iterrows()])
+for dim in ['processing', 'prompting']:
     r = order(rate_summary(data, [dim]), [dim])
-    t = median_summary(data, [dim], cols=('time_generation',)).set_index(dim)
-    for _, s in r.iterrows():
-        print(f'  {str(s[dim]):22s} n={s.n:3d}  with fix {pct(s.passed_fix)} {ci_txt(s.passed_fix_lo, s.passed_fix_hi)}  '
-              f'without fix {pct(s.passed_raw)} {ci_txt(s.passed_raw_lo, s.passed_raw_hi)}  executed {pct(s.executed)}  '
-              f"median time/test {t.loc[s[dim], 'time_generation_med']:.1f} s")
-
-print('\nThinking ablation (on - off; paired bootstrap over test cases; exact McNemar test on the paired tests):')
+    print(f'By {dim}:', {s[dim]: (pct(s.passed_fix), pct(s.passed_raw)) for _, s in r.iterrows()})
+print('Single vs batch per model (with fix, without fix):')
+for m in MODEL_ORDER:
+    g = data[data.model == m].groupby('processing')[['passed_fix', 'passed_raw']].mean()
+    print(f'  {m:22s} single {pct(g.loc["single", "passed_fix"])} / {pct(g.loc["single", "passed_raw"])}   '
+          f'batch {pct(g.loc["batch", "passed_fix"])} / {pct(g.loc["batch", "passed_raw"])}')
+blk = data[data.fix_fill == 'parent_blocking']
+dep = data[data.fix_fill.isin(['child_fixed_pass', 'child_fixed_fail'])]
+print(f'Corrected parents: {len(blk)} in {blk.groupby(CONFIG).ngroups} configurations; by parent (configurations): '
+      f'{blk.test_case.value_counts().to_dict()}')
+print(f'Tests depending on a corrected parent: {len(dep)}; passing: {int(dep.passed_fix.sum())}; '
+      f'failing: {int((~dep.passed_fix).sum())}')
+print('Corrected parents per model variant:',
+      blk.model.value_counts().reindex(MODEL_ORDER, fill_value=0).to_dict())
+print('Recovered passing tests per model variant:',
+      data[data.fix_fill == 'child_fixed_pass'].model.value_counts().reindex(MODEL_ORDER, fill_value=0).to_dict())
+print(f'Additional passing tests with the human corrections: {int(data.passed_fix.sum() - data.passed_raw.sum())}')
+pt = data.groupby('test_case').agg(passed=('passed_fix', 'sum'), correct=('correct', 'sum'), n=('test_case', 'size'))
+print('Test cases passing in every configuration:', pt[pt.passed == pt.n].index.tolist(),
+      '| in no configuration:', pt[pt.passed == 0].index.tolist(), '(correct in',
+      pt.loc[pt.passed == 0, 'correct'].to_dict(), 'configurations)')
+print('Lowest numbers of passing configurations:', pt.sort_values('passed').head(5).passed.to_dict())
+section('EQ8: reasoning ablation (paired differences and tests: table of the statistical tests)')
 for m in paired_models:
     g0, g1 = data[data.model == m], data[data.model == m + '-thinking']
-    for col in ['passed_fix', 'passed_raw']:
-        d, (lo, hi) = boot_diff(g1, g0, col)
-        idx = ['processing', 'prompting', 'test_case']
-        pair = g0.set_index(idx)[col].rename('off').to_frame().join(g1.set_index(idx)[col].rename('on'), how='inner')
-        n_on, n_off = int((pair.on & ~pair.off).sum()), int((~pair.on & pair.off).sum())
-        p = stats.binomtest(n_on, n_on + n_off, 0.5).pvalue if n_on + n_off else 1.0
-        print(f'  {m:14s} {col:10s} off {pct(g0[col].mean())} -> on {pct(g1[col].mean())}: '
-              f'delta {100 * d:+.1f} pp [{100 * lo:+.1f}, {100 * hi:+.1f}]; '
-              f'discordant pairs on-only {n_on} / off-only {n_off}, p = {p:.3f}')
-    for c in ['time_generation', 'tokens_response']:
-        a, b2 = g0[c].median(), g1[c].median()
-        print(f'  {m:14s} median {c} per test: off {a:.1f} -> on {b2:.1f} (x{b2 / a:.2f})')
-    print(f"  {m:14s} median thinking chars per test (on): {g1['thinking_chars'].median():.0f}")
+    print(f'  {m}: passing {pct(g0.passed_fix.mean())} -> {pct(g1.passed_fix.mean())}; without fix '
+          f'{pct(g0.passed_raw.mean())} -> {pct(g1.passed_raw.mean())}; correct {pct(g0.correct.mean())} -> '
+          f'{pct(g1.correct.mean())}; recovered by corrections {int((g0.fix_fill == "child_fixed_pass").sum())} -> '
+          f'{int((g1.fix_fill == "child_fixed_pass").sum())}')
+    print(f'  {m}: median time per test x{med(g1, "time_generation") / med(g0, "time_generation"):.1f}, '
+          f'response tokens x{med(g1, "tokens_response") / med(g0, "tokens_response"):.1f}')
+print(tests[['comparison'] + [f'{c}_{s}' for c, _ in TEST_METRICS for s in ('diff', 'lo', 'hi', 'plus', 'minus', 'p', 'p_holm')]]
+      .round(3).to_string(index=False))
 
-print('\nSingle vs batch (batch - single, paired bootstrap):')
-for col in ['passed_fix', 'passed_raw']:
-    d, (lo, hi) = boot_diff(data[data.processing == 'batch'], data[data.processing == 'single'], col)
-    print(f'  {col}: {100 * d:+.1f} pp [{100 * lo:+.1f}, {100 * hi:+.1f}]')
-for m in MODEL_ORDER:
-    s_ = data[(data.model == m) & (data.processing == 'single')]['time_generation'].median()
-    b_ = data[(data.model == m) & (data.processing == 'batch')]['time_generation'].median()
-    print(f'  {m:22s} median time per test: single {s_:.1f} s, batch {b_:.1f} s (x{b_ / s_:.2f})')
+section('EQ9: efficiency')
+print('Prompt tokens per invocation (median):', reports.groupby('processing').n_tokens_prompt.median().to_dict())
+print('Prompt tokens per test case, batch (median per model):',
+      data[data.processing == 'batch'].groupby('model').tokens_prompt.median().round(0).to_dict())
+print('Response tokens per test case (median), variants without reasoning:',
+      nd.groupby(['model', 'processing']).tokens_response.median().round(0).to_dict())
+print('Generation time per test case (median, s), pooled:', data.groupby('model').time_generation.median().round(1).to_dict())
+print('Generation time per test case (median, s), per processing:',
+      data.groupby(['model', 'processing']).time_generation.median().round(1).to_dict())
+print('Batch / single median time:', {m: round(med(data[(data.model == m) & (data.processing == 'batch')], 'time_generation')
+                                           / med(data[(data.model == m) & (data.processing == 'single')], 'time_generation'), 2)
+                                      for m in MODEL_ORDER})
+en = data.groupby(['model', 'processing']).agg(
+    wh=('energy_wh', 'median'), gpu=('energy_gpu_j', 'sum'), cpu=('energy_cpu_j', 'sum'),
+    sum_wh=('energy_wh', 'sum'), sum_t=('time_generation', 'sum'), passed=('passed_fix', 'sum'))
+en['cpu_share'] = en.cpu / (en.cpu + en.gpu)
+en['wh_per_pass'] = en.sum_wh / en.passed
+en['s_per_pass'] = en.sum_t / en.passed
+print(order(en.reset_index(), ['model', 'processing'])[['model', 'processing', 'wh', 'cpu_share', 's_per_pass',
+                                                         'wh_per_pass']].round(2).to_string(index=False))
+print(f'Total energy of the {len(data)} evaluated tests: {data.energy_wh.sum() / 1000:.1f} kWh')
 
-print('\nEffect of the human fix of parent tests:')
-blk = data[data.fix_fill == 'parent_blocking']
-n_green, n_red = int((data.fix_fill == 'child_fixed_pass').sum()), int((data.fix_fill == 'child_fixed_fail').sum())
-print(f'  failing parent tests blocking children (orange): {len(blk)} in {blk.groupby(CONFIG).ngroups} configurations; '
-      f'by parent: {blk.test_case.value_counts().to_dict()}')
-print(f'  children re-run after the parent fix: {n_green + n_red}; turned green (pass): {n_green}; '
-      f'still failing (red): {n_red}')
-print(f"  configurations with at least one green child: "
-      f"{data[data.fix_fill == 'child_fixed_pass'].groupby(CONFIG).ngroups}")
-print(f'  tests passing after a human fix of the formatting: {int((data.human_fix & data.passed_fix).sum())}')
-print(f'  pass rate with parent fix {pct(data.passed_fix.mean())} vs without human fix {pct(data.passed_raw.mean())} '
-      f'(+{int(data.passed_fix.sum() - data.passed_raw.sum())} tests)')
-
-print(f'\nTest cases never passing in any configuration: {per_tc[per_tc.passed_fix == 0].index.tolist()}')
-print(f'Test cases passing in every configuration: {per_tc[per_tc.passed_fix == 1].index.tolist()}')
-print(f'Not executable / not generated: {data[~data.executed].groupby(CONFIG).size().to_dict()}')
-
-if len(reports):
-    print('\nGeneration calls (metric reports): median prompt tokens per call and formatting-error rate:')
-    for _, s in calls.iterrows():
-        print(f'  {s.model:22s} {s.processing:6s} calls={s.calls:3d}  prompt tokens median {s.prompt_tokens_med:.0f} '
-              f'(min {s.prompt_tokens_min}, max {s.prompt_tokens_max})  formatting errors {s.formatting_errors} '
-              f'({pct(s.formatting_error_rate)})')
+section('Discussion and Conclusion')
+pp_ = en.groupby(level='model')[['wh_per_pass', 's_per_pass']].agg(['min', 'max'])
+print('Per passing test (min-max over processing modes):', pp_.round(1).to_dict('index'))
+best_m = best_base
+for m in ['llama3.3', 'muse-glimmer-thinking']:
+    print(f'{m} / {best_m} per passing test: energy x{en.loc[m, "wh_per_pass"].min() / en.loc[best_m, "wh_per_pass"].max():.0f}'
+          f'-x{en.loc[m, "wh_per_pass"].max() / en.loc[best_m, "wh_per_pass"].min():.0f}, time '
+          f'x{en.loc[m, "s_per_pass"].min() / en.loc[best_m, "s_per_pass"].max():.0f}'
+          f'-x{en.loc[m, "s_per_pass"].max() / en.loc[best_m, "s_per_pass"].min():.0f}')
+print('Reasoning on / off, median energy per test case (per processing):',
+      {(m, p): round(med(data[(data.model == m + '-thinking') & (data.processing == p)], 'energy_wh')
+                     / med(data[(data.model == m) & (data.processing == p)], 'energy_wh'), 1)
+       for m in paired_models for p in PROCESSING_ORDER})
+print('Reasoning on / off, median generation time per test case (per processing):',
+      {(m, p): round(med(data[(data.model == m + '-thinking') & (data.processing == p)], 'time_generation')
+                     / med(data[(data.model == m) & (data.processing == p)], 'time_generation'), 1)
+       for m in paired_models for p in PROCESSING_ORDER})
