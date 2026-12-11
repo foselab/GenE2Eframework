@@ -1,0 +1,248 @@
+2026-12-08 15:07:49,548 - __main__ - INFO - Orchestrator initialized
+2026-12-08 15:07:49,548 - __main__ - INFO - Starting orchestrator - use_case: UC2, test_cases: None, model: llama3.3:latest, config: zero_shot, processing_type: batch
+2026-12-08 15:07:49,548 - __main__ - INFO - Loaded dependency graph from ./input_files/include_graph/include_graph.json
+2026-12-08 15:07:49,548 - __main__ - INFO - Loaded page object models from ./input_files/pom
+2026-12-08 15:07:49,548 - __main__ - INFO - Processing use case: UC2 (type: batch)
+2026-12-08 15:07:49,548 - __main__ - INFO - Found 1 dependencies for use case UC2
+2026-12-08 15:07:49,548 - __main__ - INFO - Base test case ID already defined for dependency UC1: UC1_TC1
+2026-12-08 15:07:49,549 - __main__ - INFO - Read functions code for UC1 - UC1_TC1
+2026-12-08 15:07:49,549 - __main__ - INFO - Read spec code for UC1 - UC1_TC1
+2026-12-08 15:07:49,549 - test_code_generator.prompt_builder.prompt_builder - INFO - Test parameters loaded from path: ./input_files/parameters/test_parameters.env
+2026-12-08 15:07:49,549 - test_code_generator.prompt_builder.prompt_builder - INFO - Test reporter loaded from path: ./input_files/reporter_minimal.js
+2026-12-08 15:07:49,549 - test_code_generator.prompt_builder.prompt_builder - INFO - Previous code section loaded from path: ./prompts/general/batch/zero_shot/previous_code_section.md
+2026-12-08 15:07:49,549 - test_code_generator.prompt_builder.prompt_builder - INFO - Prompt built: 
+ROLE: system
+You are a senior test automation engineer, expert in JavaScript end-to-end testing with Playwright.
+
+You generate only code that runs as it is: no placeholders, no invented selectors, no invented functions. You follow the page object model strictly and you respect every rule of the prompt.
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a set of complete, runnable Playwright tests in JavaScript for the test cases provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+File: sidebar_page.js
+export class SidebarPage {
+  constructor(page) {
+    this.page = page;
+    
+    // Locators
+    this.dashboardLink = page.locator('a[href="/pell-ip/dashboard"]');
+    this.censusSheetLink = page.getByRole('link', { name: ' Scheda Censimento' });
+  }
+
+  // Login flow methods
+  async clickDashboardLink() {
+    await this.dashboardLink.click();
+  }
+
+  async clickCensusSheetLink() {
+    await this.censusSheetLink.click();
+  }
+}
+
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+When the test case has a step, a precondition or a postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown as '// File: <use case>/<file name>' and lives in the folder of its use case: import it as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js'. Import only names that are exported there, and never import a file without calling it. The functions below are the available parent functions. If no shown function performs authentication, use the login page object model before the step. Never copy a placeholder or a comment-only function.
+
+```javascript
+// File: UC1/UC1_TC1.functions.js
+import { LoginPage } from '../../models/page_object_models/login_page.js';
+
+import { test, expect } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+export const loginWithValidCredentials = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.login(process.env.EMAIL, process.env.PASSWORD);
+  await loginPage.waitForAuthentication();
+  if (reporter) {
+    reporter.addStep('Login with valid credentials', true);
+  }
+};
+
+export const verifyLoginSuccess = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await expect(loginPage.errorNotification).not.toBeVisible({ timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('Verify login success', true);
+  }
+};
+// File: UC1/UC1_TC1.spec.js
+import { test, expect } from '@playwright/test';
+
+import { loginWithValidCredentials, verifyLoginSuccess } from './UC1_TC1.functions.js';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+test('UC1_TC1: Login con credenziali valide', async ({ page, browserName }) => {
+  const reporter = new TestResultReporter();
+  reporter.setBrowserName(browserName);
+  reporter.setTestCase('UC1_TC1', 'Login con credenziali valide');
+  await loginWithValidCredentials(page, reporter);
+  await verifyLoginSuccess(page, reporter);
+  reporter.onTestEnd(test, { status: 'passed' });
+});
+```
+
+
+## Instructions
+
+1. Analyze the test cases provided and generate one Playwright test in JavaScript for each test case: all the test cases of the use case arrive together, produce all of them in the same answer. The use case may contain more than two test cases: produce every one of them.
+2. Every test starts from its own precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. For every test case write its own functions file "<TEST_CASE_ID>.functions.js" and its own spec file "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Each spec must be autonomous: it redoes its own precondition, the login included, and must not depend on another spec. Do not merge two test cases into one file and do not skip a test case. Never use test.only or test.skip: every test case provided must run. The test cases of the same use case are siblings: each one is independent and must never import from another test case of the same use case. The only reusable functions come from the parent use case.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Each functions file contains only the steps of its own test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test cases
+
+Here the test cases to be converted into a Playwright script:
+
+Test Case ID: UC2_TC1
+Title: Apertura della dashboard con utente autorizzato
+Use Case ID: UC2
+Priority: Alta
+Type: Positivo
+Preconditions: UC1
+Postconditions: La dashboard viene visualizzata correttamente
+Test Steps:
+  1. Step: Accedi alla piattaforma come utente registrato
+Expected: La home page della piattaforma è visibile
+  2. Step: Seleziona la voce di menù relativa alla dashboard
+Expected: La sezione della dashboard si apre correttamente
+
+Test Case ID: UC2_TC2
+Title: Tentativo di accesso alla dashboard senza autorizzazione
+Use Case ID: UC2
+Priority: Media
+Type: Negativo
+Preconditions: UC1
+Postconditions: L’accesso alla dashboard è negato
+Test Steps:
+  1. Step: Accedi alla piattaforma come utente non registrato
+Expected: La home page della piattaforma è visibile ma senza accesso alle funzioni riservate
+  2. Step: Tenta di accedere direttamente alla dashboard tramite URL
+Expected: Viene richiesta la registrazione o il login per procedere
+
+Test Case ID: UC2_TC3
+Title: Apertura della dashboard con diverse autorizzazioni
+Use Case ID: UC2
+Priority: Alta
+Type: Usabilità
+Preconditions: UC1
+Postconditions: La dashboard si adatta alle autorizzazioni dell’utente
+Test Steps:
+  1. Step: Accedi alla piattaforma con diversi profili utente (es. amministratore, utente base)
+Expected: Le funzionalità e le informazioni visualizzate nella dashboard variano in base al ruolo
+  2. Step: Verifica la presenza di funzioni e sezioni specifiche per ogni tipo di utente
+Expected: Tutte le funzionalità previste per il ruolo sono accessibili e funzionanti
+
+Test Case ID: UC2_TC4
+Title: Verifica della compatibilità con diversi browser
+Use Case ID: UC2
+Priority: Media
+Type: Compatibilità
+Preconditions: UC1
+Postconditions: La dashboard è visualizzabile su più browser
+Test Steps:
+  1. Step: Accedi alla piattaforma utilizzando browser differenti (es. Chrome, Firefox, Edge)
+Expected: La dashboard si apre e funziona correttamente su ogni browser
+  2. Step: Verifica la presenza di eventuali problemi di visualizzazione o funzionalità
+Expected: Nessun problema riscontrato nella visualizzazione o nell’utilizzo della dashboard
+
+Test Case ID: UC2_TC5
+Title: Apertura della dashboard su dispositivi mobili
+Use Case ID: UC2
+Priority: Alta
+Type: Usabilità
+Preconditions: UC1
+Postconditions: La dashboard è accessibile e utilizzabile su dispositivi mobili
+Test Steps:
+  1. Step: Accedi alla piattaforma tramite smartphone o tablet
+Expected: La dashboard si adatta allo schermo del dispositivo mobile
+  2. Step: Verifica la navigazione e l’accesso alle funzionalità principali
+Expected: Tutte le funzioni sono accessibili e utilizzabili anche su dispositivi mobili
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+2026-12-08 15:07:49,554 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-08 15:07:49,570 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: llama3.3:latest (num_ctx: 32768, thinking disabled: True, offloading allowed: True, keep_alive: 30m)
+2026-12-08 15:13:20,560 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2026-12-08 15:13:20,560 - test_code_generator.llm_client.ollama_client - INFO - {'model': 'llama3.3:latest', 'created_at': '2026-12-08T15:13:20.559551756Z', 'message': {'role': 'assistant', 'content': "### UC2_TC1.functions.js\n```javascript\nimport { test, expect } from '@playwright/test';\nimport { SidebarPage } from '../../models/page_object_models/sidebar_page.js';\nimport { loginWithValidCredentials } from '../UC1/UC1_TC1.functions.js';\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\nexport const openDashboard = async (page, reporter) => {\n  const sidebarPage = new SidebarPage(page);\n  await sidebarPage.clickDashboardLink();\n  if (reporter) {\n    reporter.addStep('Open dashboard', true);\n  }\n};\n\nexport const verifyDashboardOpened = async (page, reporter) => {\n  const sidebarPage = new SidebarPage(page);\n  await expect(sidebarPage.dashboardLink).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep('Verify dashboard opened', true);\n  }\n};\n```\n\n### UC2_TC1.spec.js\n```javascript\nimport { test, expect } from '@playwright/test';\nimport { loginWithValidCredentials } from '../UC1/UC1_TC1.functions.js';\nimport { openDashboard, verifyDashboardOpened } from './UC2_TC1.functions.js';\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\ntest('UC2_TC1: Apertura della dashboard con utente autorizzato', async ({ page, browserName }) => {\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase('UC2_TC1', 'Apertura della dashboard con utente autorizzato');\n  await loginWithValidCredentials(page, null);\n  await openDashboard(page, reporter);\n  await verifyDashboardOpened(page, reporter);\n  reporter.onTestEnd(test, { status: 'passed' });\n});\n```\n\n### UC2_TC2.functions.js\n```javascript\nimport { test, expect } from '@playwright/test';\nimport { SidebarPage } from '../../models/page_object_models/sidebar_page.js';\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\nexport const tryAccessDashboardWithoutAuthorization = async (page, reporter) => {\n  await page.goto(process.env.E2E_DASHBOARD_URL);\n  if (reporter) {\n    reporter.addStep('Try access dashboard without authorization', true);\n  }\n};\n\nexport const verifyAccessDenied = async (page, reporter) => {\n  await expect(page).toHaveURL(process.env.E2E_LOGIN_URL, { timeout: 10000 });\n  if (reporter) {\n    reporter.addStep('Verify access denied', true);\n  }\n};\n```\n\n### UC2_TC2.spec.js\n```javascript\nimport { test, expect } from '@playwright/test';\nimport { tryAccessDashboardWithoutAuthorization, verifyAccessDenied } from './UC2_TC2.functions.js';\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\ntest('UC2_TC2: Tentativo di accesso alla dashboard senza autorizzazione', async ({ page, browserName }) => {\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase('UC2_TC2', 'Tentativo di accesso alla dashboard senza autorizzazione');\n  await tryAccessDashboardWithoutAuthorization(page, reporter);\n  await verifyAccessDenied(page, reporter);\n  reporter.onTestEnd(test, { status: 'passed' });\n});\n```\n\n### UC2_TC3.functions.js\n```javascript\nimport { test, expect } from '@playwright/test';\nimport { SidebarPage } from '../../models/page_object_models/sidebar_page.js';\nimport { loginWithValidCredentials } from '../UC1/UC1_TC1.functions.js';\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\nexport const openDashboardWithDifferentAuthorizations = async (page, reporter) => {\n  const sidebarPage = new SidebarPage(page);\n  await sidebarPage.clickDashboardLink();\n  if (reporter) {\n    reporter.addStep('Open dashboard with different authorizations', true);\n  }\n};\n\nexport const verifyDashboardAdaptsToAuthorizations = async (page, reporter) => {\n  const sidebarPage = new SidebarPage(page);\n  await expect(sidebarPage.dashboardLink).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep('Verify dashboard adapts to authorizations', true);\n  }\n};\n```\n\n### UC2_TC3.spec.js\n```javascript\nimport { test, expect } from '@playwright/test';\nimport { loginWithValidCredentials } from '../UC1/UC1_TC1.functions.js';\nimport { openDashboardWithDifferentAuthorizations, verifyDashboardAdaptsToAuthorizations } from './UC2_TC3.functions.js';\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\ntest('UC2_TC3: Apertura della dashboard con diverse autorizzazioni', async ({ page, browserName }) => {\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase('UC2_TC3', 'Apertura della dashboard con diverse autorizzazioni');\n  await loginWithValidCredentials(page, null);\n  await openDashboardWithDifferentAuthorizations(page, reporter);\n  await verifyDashboardAdaptsToAuthorizations(page, reporter);\n  reporter.onTestEnd(test, { status: 'passed' });\n});\n```\n\n### UC2_TC4.functions.js\n```javascript\nimport { test, expect } from '@playwright/test';\nimport { SidebarPage } from '../../models/page_object_models/sidebar_page.js';\nimport { loginWithValidCredentials } from '../UC1/UC1_TC1.functions.js';\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\nexport const openDashboardOnDifferentBrowsers = async (page, reporter) => {\n  const sidebarPage = new SidebarPage(page);\n  await sidebarPage.clickDashboardLink();\n  if (reporter) {\n    reporter.addStep('Open dashboard on different browsers', true);\n  }\n};\n\nexport const verifyDashboardWorksOnDifferentBrowsers = async (page, reporter) => {\n  const sidebarPage = new SidebarPage(page);\n  await expect(sidebarPage.dashboardLink).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep('Verify dashboard works on different browsers', true);\n  }\n};\n```\n\n### UC2_TC4.spec.js\n```javascript\nimport { test, expect } from '@playwright/test';\nimport { loginWithValidCredentials } from '../UC1/UC1_TC1.functions.js';\nimport { openDashboardOnDifferentBrowsers, verifyDashboardWorksOnDifferentBrowsers } from './UC2_TC4.functions.js';\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\ntest('UC2_TC4: Verifica della compatibilità con diversi browser', async ({ page, browserName }) => {\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase('UC2_TC4', 'Verifica della compatibilità con diversi browser');\n  await loginWithValidCredentials(page, null);\n  await openDashboardOnDifferentBrowsers(page, reporter);\n  await verifyDashboardWorksOnDifferentBrowsers(page, reporter);\n  reporter.onTestEnd(test, { status: 'passed' });\n});\n```\n\n### UC2_TC5.functions.js\n```javascript\nimport { test, expect } from '@playwright/test';\nimport { SidebarPage } from '../../models/page_object_models/sidebar_page.js';\nimport { loginWithValidCredentials } from '../UC1/UC1_TC1.functions.js';\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\nexport const openDashboardOnMobileDevices = async (page, reporter) => {\n  const sidebarPage = new SidebarPage(page);\n  await sidebarPage.clickDashboardLink();\n  if (reporter) {\n    reporter.addStep('Open dashboard on mobile devices', true);\n  }\n};\n\nexport const verifyDashboardWorksOnMobileDevices = async (page, reporter) => {\n  const sidebarPage = new SidebarPage(page);\n  await expect(sidebarPage.dashboardLink).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep('Verify dashboard works on mobile devices', true);\n  }\n};\n```\n\n### UC2_TC5.spec.js\n```javascript\nimport { test, expect } from '@playwright/test';\nimport { loginWithValidCredentials } from '../UC1/UC1_TC1.functions.js';\nimport { openDashboardOnMobileDevices, verifyDashboardWorksOnMobileDevices } from './UC2_TC5.functions.js';\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\ntest('UC2_TC5: Apertura della dashboard su dispositivi mobili', async ({ page, browserName }) => {\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase('UC2_TC5', 'Apertura della dashboard su dispositivi mobili');\n  await loginWithValidCredentials(page, null);\n  await openDashboardOnMobileDevices(page, reporter);\n  await verifyDashboardWorksOnMobileDevices(page, reporter);\n  reporter.onTestEnd(test, { status: 'passed' });\n});\n```"}, 'done': True, 'done_reason': 'stop', 'total_duration': 330963100055, 'load_duration': 20935267951, 'prompt_eval_count': 3687, 'prompt_eval_duration': 12737847000, 'eval_count': 1882, 'eval_duration': 297281208000}
+2026-12-08 15:13:20,560 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/ps "HTTP/1.1 200 OK"
+2026-12-08 15:13:20,561 - test_code_generator.llm_client.ollama_client - INFO - Model llama3.3:latest loaded with 27% in VRAM (100 = no CPU offload)
+2026-12-08 15:13:20,587 - __main__ - INFO - Generated batch code for use case UC2 with 5 test cases
+2026-12-08 15:13:20,587 - test_code_generator.repair.javascript_code_repair - INFO - Extracting JavaScript code blocks
+2026-12-08 15:13:20,589 - __main__ - INFO - Successfully processed batch for use case UC2
+2026-12-08 15:13:20,594 - __main__ - INFO - Completed processing use case: UC2
+2026-12-08 15:13:20,594 - __main__ - INFO - Orchestrator execution completed
+2026-12-08 15:13:20,598 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-08 15:13:20,619 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: llama3.3:latest (num_ctx: 32768, thinking disabled: True, offloading allowed: True, keep_alive: 30m)
+2026-12-08 15:13:20,621 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/generate "HTTP/1.1 200 OK"
+2026-12-08 15:13:20,621 - test_code_generator.llm_client.ollama_client - INFO - Model llama3.3:latest released

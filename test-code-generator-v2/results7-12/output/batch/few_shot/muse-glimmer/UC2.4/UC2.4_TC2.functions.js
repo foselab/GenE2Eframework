@@ -1,0 +1,48 @@
+import { expect } from '@playwright/test';
+
+import { DashboardPageBenchmarkingKpi } from '../../models/page_object_models/dashboard_page_benchmarking_kpi.js';
+
+import { loginPrecondition, openDashboard } from '../UC2/UC2_TC1.functions.js';
+
+export const precondition = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    await loginPrecondition(page, null);
+    await openDashboard(page, null);
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC2.4_TC2_ID0', 'Precondizione UC2', 'Utente autenticato e dashboard aperta', 'Precondizione soddisfatta', true, '', executionTime);
+    }
+};
+
+export const selectSingleCity = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const dashboard = new DashboardPageBenchmarkingKpi(page);
+    await dashboard.selectCity(0);
+    await expect(dashboard.citySelector).toBeVisible({ timeout: 10000 });
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC2.4_TC2_ID1', 'Seleziona un solo comune dal menù a tendina', 'Il sistema segnala l\'errore', 'Comune singolo selezionato', true, '', executionTime);
+    }
+};
+
+export const chooseKPI = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const dashboard = new DashboardPageBenchmarkingKpi(page);
+    await dashboard.selectKPI();
+    await expect(dashboard.kpiSelector).toBeVisible({ timeout: 10000 });
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC2.4_TC2_ID2', 'Scegli un KPI valido per il confronto', 'Il KPI non viene considerato senza la selezione di almeno due comuni', 'KPI selezionato', true, '', executionTime);
+    }
+};
+
+export const attemptConfirm = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const dashboard = new DashboardPageBenchmarkingKpi(page);
+    await dashboard.applyKPIAndVerify(5000);
+    await expect(dashboard.chartContainer).toBeHidden({ timeout: 10000 });
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC2.4_TC2_ID3', 'Tenta di confermare la richiesta cliccando sul pulsante', 'La richiesta non procede e viene mostrato un messaggio di errore', 'Grafico non visualizzato', true, '', executionTime);
+    }
+};

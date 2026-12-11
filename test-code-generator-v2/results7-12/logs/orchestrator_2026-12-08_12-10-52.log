@@ -1,0 +1,241 @@
+2026-12-08 12:10:52,853 - __main__ - INFO - Orchestrator initialized
+2026-12-08 12:10:52,853 - __main__ - INFO - Starting orchestrator - use_case: UC2.2, test_cases: ['UC2.2_TC1'], model: llama3.3:latest, config: zero_shot, processing_type: single
+2026-12-08 12:10:52,853 - __main__ - INFO - Loaded dependency graph from ./input_files/include_graph/include_graph.json
+2026-12-08 12:10:52,853 - __main__ - INFO - Loaded page object models from ./input_files/pom
+2026-12-08 12:10:52,853 - __main__ - INFO - Processing use case: UC2.2 (type: single)
+2026-12-08 12:10:52,853 - __main__ - INFO - Found 1 dependencies for use case UC2.2
+2026-12-08 12:10:52,853 - __main__ - INFO - Set base test case ID for UC2: UC2_TC1
+2026-12-08 12:10:52,853 - __main__ - INFO - Read functions code for UC2 - UC2_TC1
+2026-12-08 12:10:52,854 - __main__ - INFO - Read spec code for UC2 - UC2_TC1
+2026-12-08 12:10:52,854 - test_code_generator.prompt_builder.prompt_builder - INFO - Test parameters loaded from path: ./input_files/parameters/test_parameters.env
+2026-12-08 12:10:52,854 - test_code_generator.prompt_builder.prompt_builder - INFO - Test reporter loaded from path: ./input_files/reporter_minimal.js
+2026-12-08 12:10:52,854 - test_code_generator.prompt_builder.prompt_builder - INFO - Previous code section loaded from path: ./prompts/general/single/zero_shot/previous_code_section.md
+2026-12-08 12:10:52,854 - test_code_generator.prompt_builder.prompt_builder - INFO - Prompt built: 
+ROLE: system
+You are a senior test automation engineer, expert in JavaScript end-to-end testing with Playwright.
+
+You generate only code that runs as it is: no placeholders, no invented selectors, no invented functions. You follow the page object model strictly and you respect every rule of the prompt.
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+File: dashboard_page_illumination_search.js
+export class DashboardPageIlluminationSearch {
+    constructor(page) {
+        this.page = page;
+        
+        // Selectors
+        this.comuniDropdown = this.page.getByLabel('Comuni', { exact: true });
+        this.podSelector = this.page.getByLabel('POD', { exact: true });
+        this.panelsSelector = this.page.getByLabel('Pannelli Elettrici', { exact: true });
+        this.lightsSelector = this.page.getByLabel('Punti Luce', { exact: true });
+        this.applyGeomapButton = this.page.locator('#compute_apply_geomap_1');
+        this.mapText = this.page.locator('#inner_area_geomap_1');
+        this.resultsCluster = this.page.locator('#inner_area_geomap_1 .leaflet-marker-icon');
+    }
+
+    async open() {
+        await this.page.goto(process.env.E2E_DASHBOARD_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await this.comuniDropdown.waitFor({ state: 'visible', timeout: 20000 });
+    }
+
+    async selectComune(optionIndex = 0) {
+        await this.comuniDropdown.selectOption({ index: optionIndex });
+    }
+
+    async selectPod(value = 'SI') {
+        await this.podSelector.selectOption({ label: value });
+    }
+
+    async selectPanels(value = 'SI') {
+        await this.panelsSelector.selectOption({ label: value });
+    }
+
+    async selectLights(value = 'SI') {
+        await this.lightsSelector.selectOption({ label: value });
+    }
+
+    async getResultsCount() {
+        const text = (await this.resultsCluster.first().innerText().catch(() => '')).trim();
+        return parseInt(text, 10) || 0;
+    }
+
+    async hasResults() {
+        return await this.resultsCluster.count() > 0;
+    }
+
+    async applySearch() {
+        await this.applyGeomapButton.click();
+    }
+
+    async isMapVisible() {
+        return await this.mapText.isVisible();
+    }
+
+    async isComuniDropdownVisible() {
+        return await this.comuniDropdown.isVisible();
+    }
+
+    async isApplyButtonVisible() {
+        return await this.applyGeomapButton.isVisible();
+    }
+}
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+When the test case has a step, a precondition or a postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown as '// File: <use case>/<file name>' and lives in the folder of its use case: import it as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js'. Import only names that are exported there, and never import a file without calling it. The functions below are the available parent functions. If no shown function performs authentication, use the login page object model before the step. Never copy a placeholder or a comment-only function.
+
+```javascript
+// File: UC2/UC2_TC1.functions.js
+import { loginWithValidCredentials, verifyLoginSuccess } from '../UC1/UC1_TC1.functions.js';
+
+import { SidebarPage } from '../../models/page_object_models/sidebar_page.js';
+
+import { test, expect } from '@playwright/test';
+
+export const openDashboard = async (page, reporter) => {
+  const sidebarPage = new SidebarPage(page);
+  await sidebarPage.clickDashboardLink();
+  if (reporter) {
+    reporter.addStep('Seleziona la voce di menù relativa alla dashboard', true);
+  }
+  await expect(page).toHaveURL(process.env.E2E_DASHBOARD_URL, { timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('La sezione della dashboard si apre correttamente', true);
+  }
+};
+
+export const loginAndOpenDashboard = async (page, reporter) => {
+  await loginWithValidCredentials(page, reporter);
+  await verifyLoginSuccess(page, reporter);
+  await openDashboard(page, reporter);
+};
+// File: UC2/UC2_TC1.spec.js
+import { test, expect } from '@playwright/test';
+
+import { loginAndOpenDashboard } from './UC2_TC1.functions.js';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+test('UC2_TC1: Apertura della dashboard con utente autorizzato', async ({ page, browserName }) => {
+  const reporter = new TestResultReporter();
+  reporter.setBrowserName(browserName);
+  reporter.setTestCase("UC2_TC1", "Apertura della dashboard con utente autorizzato");
+
+  await loginAndOpenDashboard(page, reporter);
+
+  reporter.onTestEnd(test, { status: "passed" });
+});
+```
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC2.2_TC1
+Title: Ricerca impianti di illuminazione con parametri validi
+Use Case ID: UC2.2
+Priority: Alta
+Type: Positivo
+Preconditions: UC2
+Postconditions: L’utente visualizza gli impianti di illuminazione che corrispondono ai criteri di ricerca
+Test Steps:
+  1. Step: Seleziona un comune e dei parametri di ricerca validi
+Expected: I parametri vengono accettati
+  2. Step: Conferma la ricerca
+Expected: La mappa si aggiorna con gli impianti di illuminazione trovati
+  3. Step: Visualizza i dettagli degli impianti di illuminazione
+Expected: Le informazioni vengono visualizzate correttamente
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+2026-12-08 12:10:52,859 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-08 12:10:52,874 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: llama3.3:latest (num_ctx: 32768, thinking disabled: True, offloading allowed: True, keep_alive: 30m)
+2026-12-08 12:12:48,350 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2026-12-08 12:12:48,350 - test_code_generator.llm_client.ollama_client - INFO - {'model': 'llama3.3:latest', 'created_at': '2026-12-08T12:12:48.350169172Z', 'message': {'role': 'assistant', 'content': '### UC2.2_TC1.functions.js\n```javascript\nimport { loginAndOpenDashboard } from \'../UC2/UC2_TC1.functions.js\';\nimport { DashboardPageIlluminationSearch } from \'../../models/page_object_models/dashboard_page_illumination_search.js\';\nimport { test, expect } from \'@playwright/test\';\n\nexport const selectComuneAndSearchParameters = async (page, reporter) => {\n  const dashboardPage = new DashboardPageIlluminationSearch(page);\n  await dashboardPage.selectComune();\n  await dashboardPage.selectPod();\n  await dashboardPage.selectPanels();\n  await dashboardPage.selectLights();\n  if (reporter) {\n    reporter.addStep(\'I parametri vengono accettati\', true);\n  }\n};\n\nexport const confirmSearch = async (page, reporter) => {\n  const dashboardPage = new DashboardPageIlluminationSearch(page);\n  await dashboardPage.applySearch();\n  await expect(dashboardPage.mapText).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'La mappa si aggiorna con gli impianti di illuminazione trovati\', true);\n  }\n};\n\nexport const viewInstallationDetails = async (page, reporter) => {\n  const dashboardPage = new DashboardPageIlluminationSearch(page);\n  const resultsCount = await dashboardPage.getResultsCount();\n  expect(resultsCount).toBeGreaterThan(0);\n  if (reporter) {\n    reporter.addStep(\'Le informazioni vengono visualizzate correttamente\', true);\n  }\n};\n```\n\n### UC2.2_TC1.spec.js\n```javascript\nimport { test, expect } from \'@playwright/test\';\nimport { loginAndOpenDashboard } from \'../UC2/UC2_TC1.functions.js\';\nimport { selectComuneAndSearchParameters, confirmSearch, viewInstallationDetails } from \'./UC2.2_TC1.functions.js\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\n\ntest(\'UC2.2_TC1: Ricerca impianti di illuminazione con parametri validi\', async ({ page, browserName }) => {\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase("UC2.2_TC1", "Ricerca impianti di illuminazione con parametri validi");\n\n  await loginAndOpenDashboard(page, reporter);\n  await selectComuneAndSearchParameters(page, reporter);\n  await confirmSearch(page, reporter);\n  await viewInstallationDetails(page, reporter);\n\n  reporter.onTestEnd(test, { status: "passed" });\n});\n```'}, 'done': True, 'done_reason': 'stop', 'total_duration': 115452421667, 'load_duration': 20643920951, 'prompt_eval_count': 3407, 'prompt_eval_duration': 11232079000, 'eval_count': 539, 'eval_duration': 83567862000}
+2026-12-08 12:12:48,351 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/ps "HTTP/1.1 200 OK"
+2026-12-08 12:12:48,351 - test_code_generator.llm_client.ollama_client - INFO - Model llama3.3:latest loaded with 27% in VRAM (100 = no CPU offload)
+2026-12-08 12:12:48,375 - __main__ - INFO - Generated code for test case UC2.2_TC1
+2026-12-08 12:12:48,375 - test_code_generator.repair.javascript_code_repair - INFO - Extracting JavaScript code blocks
+2026-12-08 12:12:48,377 - __main__ - INFO - Successfully processed test case UC2.2_TC1
+2026-12-08 12:12:48,382 - __main__ - INFO - Completed processing use case: UC2.2
+2026-12-08 12:12:48,382 - __main__ - INFO - Orchestrator execution completed
+2026-12-08 12:12:48,385 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-08 12:12:48,400 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: llama3.3:latest (num_ctx: 32768, thinking disabled: True, offloading allowed: True, keep_alive: 30m)
+2026-12-08 12:12:48,402 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/generate "HTTP/1.1 200 OK"
+2026-12-08 12:12:48,402 - test_code_generator.llm_client.ollama_client - INFO - Model llama3.3:latest released

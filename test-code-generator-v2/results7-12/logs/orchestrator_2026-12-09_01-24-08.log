@@ -1,0 +1,218 @@
+2026-12-09 01:24:08,926 - __main__ - INFO - Orchestrator initialized
+2026-12-09 01:24:08,926 - __main__ - INFO - Starting orchestrator - use_case: UC2.1, test_cases: ['UC2.1_TC1'], model: qwen3.8:27b, config: zero_shot, processing_type: single
+2026-12-09 01:24:08,926 - __main__ - INFO - Loaded dependency graph from ./input_files/include_graph/include_graph.json
+2026-12-09 01:24:08,926 - __main__ - INFO - Loaded page object models from ./input_files/pom
+2026-12-09 01:24:08,926 - __main__ - INFO - Processing use case: UC2.1 (type: single)
+2026-12-09 01:24:08,926 - __main__ - INFO - Found 1 dependencies for use case UC2.1
+2026-12-09 01:24:08,926 - __main__ - INFO - Set base test case ID for UC2: UC2_TC1
+2026-12-09 01:24:08,926 - __main__ - INFO - Read functions code for UC2 - UC2_TC1
+2026-12-09 01:24:08,926 - __main__ - INFO - Read spec code for UC2 - UC2_TC1
+2026-12-09 01:24:08,927 - test_code_generator.prompt_builder.prompt_builder - INFO - Test parameters loaded from path: ./input_files/parameters/test_parameters.env
+2026-12-09 01:24:08,927 - test_code_generator.prompt_builder.prompt_builder - INFO - Test reporter loaded from path: ./input_files/reporter_minimal.js
+2026-12-09 01:24:08,927 - test_code_generator.prompt_builder.prompt_builder - INFO - Previous code section loaded from path: ./prompts/general/single/zero_shot/previous_code_section.md
+2026-12-09 01:24:08,927 - test_code_generator.prompt_builder.prompt_builder - INFO - Prompt built: 
+ROLE: system
+You are a senior test automation engineer, expert in JavaScript end-to-end testing with Playwright.
+
+You generate only code that runs as it is: no placeholders, no invented selectors, no invented functions. You follow the page object model strictly and you respect every rule of the prompt.
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+File: dashboard_page_pdf_download.js
+export class DashboardPagePdfDownload {
+	constructor(page) {
+		this.page = page;
+
+		// Selectors
+		this.downloadPDFButton = this.page.getByRole('button', { name: 'Download PDF' });
+	}
+
+	async downloadPDF() {
+		await this.downloadPDFButton.click();
+	}
+
+	async isDownloadButtonVisible() {
+		return await this.downloadPDFButton.isVisible();
+	}
+}
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+When the test case has a step, a precondition or a postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown as '// File: <use case>/<file name>' and lives in the folder of its use case: import it as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js'. Import only names that are exported there, and never import a file without calling it. The functions below are the available parent functions. If no shown function performs authentication, use the login page object model before the step. Never copy a placeholder or a comment-only function.
+
+```javascript
+// File: UC2/UC2_TC1.functions.js
+import { expect } from '@playwright/test';
+
+import { SidebarPage } from '../../models/page_object_models/sidebar_page.js';
+
+import {
+  precondition_notAuthenticated,
+  step1_enterCredentials,
+  step2_clickLogin,
+  step3_verifySuccess
+} from '../UC1/UC1_TC1.functions.js';
+
+export const precondition_loggedIn = async (page, reporter) => {
+  await precondition_notAuthenticated(page, null);
+  await step1_enterCredentials(page, null);
+  await step2_clickLogin(page, null);
+  await step3_verifySuccess(page, null);
+  if (reporter) {
+    reporter.addStep('Utente autenticato con successo tramite UC1', true);
+  }
+};
+
+export const step1_verifyHomePage = async (page, reporter) => {
+  await expect(page).toHaveURL(process.env.E2E_HOME_URL, { timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('Home page della piattaforma visibile', true);
+  }
+};
+
+export const step2_selectDashboard = async (page, reporter) => {
+  const sidebarPage = new SidebarPage(page);
+  await sidebarPage.clickDashboardLink();
+  await expect(page).toHaveURL(process.env.E2E_DASHBOARD_URL, { timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('Sezione dashboard aperta correttamente', true);
+  }
+};
+// File: UC2/UC2_TC1.spec.js
+import { test } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import {
+  precondition_loggedIn,
+  step1_verifyHomePage,
+  step2_selectDashboard
+} from './UC2_TC1.functions.js';
+
+test.describe('UC2_TC1 - Apertura della dashboard con utente autorizzato', () => {
+  test('Apertura della dashboard con utente autorizzato', async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase('UC2_TC1', 'Apertura della dashboard con utente autorizzato');
+
+    await precondition_loggedIn(page, reporter);
+    await step1_verifyHomePage(page, reporter);
+    await step2_selectDashboard(page, reporter);
+
+    reporter.onTestEnd(test, { status: 'passed' });
+  });
+});
+```
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC2.1_TC1
+Title: Download PDF con successo
+Use Case ID: UC2.1
+Priority: Alta
+Type: Positivo
+Preconditions: UC2
+Postconditions: L’utente ha scaricato il file, può aprirlo dalla apposita sezione del browser utilizzato ed il file è ben formato
+Test Steps:
+  1. Step: Clicca sul tasto di download del PDF
+Expected: Il processo di download inizia
+  2. Step: Conferma la richiesta di download
+Expected: Il file inizia a scaricarsi
+  3. Step: Verifica il messaggio di completamento dell’operazione
+Expected: Messaggio di successo visualizzato
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+2026-12-09 01:24:08,931 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 01:24:08,944 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: qwen3.8:27b (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 01:24:46,754 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2026-12-09 01:24:46,754 - test_code_generator.llm_client.ollama_client - INFO - {'model': 'qwen3.8:27b', 'created_at': '2026-12-09T01:24:46.753667773Z', 'message': {'role': 'assistant', 'content': "### UC2.1_TC1.functions.js\n```javascript\nimport { expect } from '@playwright/test';\n\nimport { DashboardPagePdfDownload } from '../../models/page_object_models/dashboard_page_pdf_download.js';\n\nimport {\n  precondition_loggedIn,\n  step2_selectDashboard\n} from '../UC2/UC2_TC1.functions.js';\n\nexport const precondition_onDashboard = async (page, reporter) => {\n  await precondition_loggedIn(page, null);\n  await step2_selectDashboard(page, null);\n  if (reporter) {\n    reporter.addStep('Utente autenticato e dashboard aperta', true);\n  }\n};\n\nexport const step1_clickDownloadPDF = async (page, reporter) => {\n  const dashboardPage = new DashboardPagePdfDownload(page);\n  await expect(dashboardPage.downloadPDFButton).toBeVisible({ timeout: 10000 });\n\n  const [download] = await Promise.all([\n    page.waitForEvent('download'),\n    dashboardPage.downloadPDF()\n  ]);\n\n  if (reporter) {\n    reporter.addStep('Download PDF avviato', true);\n  }\n\n  return download;\n};\n\nexport const step2_verifyDownloadStarted = async (page, download, reporter) => {\n  const suggestedFilename = download.suggestedFilename();\n  expect(suggestedFilename).toBeTruthy();\n  if (reporter) {\n    reporter.addStep(`File in download: ${suggestedFilename}`, true);\n  }\n};\n\nexport const step3_verifyCompletion = async (page, download, reporter) => {\n  const downloadPath = await download.path();\n  expect(downloadPath).toBeTruthy();\n  if (reporter) {\n    reporter.addStep(`File scaricato con successo: ${downloadPath}`, true);\n  }\n};\n```\n\n### UC2.1_TC1.spec.js\n```javascript\nimport { test } from '@playwright/test';\n\nimport TestResultReporter from '../../models/test-result-reporter.js';\n\nimport {\n  precondition_onDashboard,\n  step1_clickDownloadPDF,\n  step2_verifyDownloadStarted,\n  step3_verifyCompletion\n} from './UC2.1_TC1.functions.js';\n\ntest.describe('UC2.1_TC1 - Download PDF con successo', () => {\n  test('Download PDF con successo', async ({ page, browserName }) => {\n    const reporter = new TestResultReporter();\n    reporter.setBrowserName(browserName);\n    reporter.setTestCase('UC2.1_TC1', 'Download PDF con successo');\n\n    await precondition_onDashboard(page, reporter);\n    const download = await step1_clickDownloadPDF(page, reporter);\n    await step2_verifyDownloadStarted(page, download, reporter);\n    await step3_verifyCompletion(page, download, reporter);\n\n    reporter.onTestEnd(test, { status: 'passed' });\n  });\n});\n```", 'thinking': 'Let me analyze the test case:\n\n- Test Case ID: UC2.1_TC1\n- Title: Download PDF con successo\n- Use Case ID: UC2.1\n- Preconditions: UC2 (which means the user is logged in and on the dashboard)\n- Steps:\n  1. Click the PDF download button → download starts\n  2. Confirm the download request → file starts downloading\n  3. Verify the completion message → success message displayed\n\nLooking at the existing code:\n- UC2_TC1.functions.js has `precondition_loggedIn`, `step1_verifyHomePage`, `step2_selectDashboard`\n- The precondition is UC2, which means the user is logged in and on the dashboard. I should reuse `precondition_loggedIn` and `step2_selectDashboard` from UC2.\n\nWait, the precondition says "UC2" - this means the user is already on the dashboard (UC2 is about opening the dashboard). So I need to:\n1. Log in (precondition from UC1)\n2. Navigate to dashboard (step from UC2)\n3. Then perform the PDF download steps\n\nLooking at the page object model:\n- `DashboardPagePdfDownload` has:\n  - `downloadPDFButton` - the button locator\n  - `downloadPDF()` - clicks the button\n  - `isDownloadButtonVisible()` - checks visibility\n\nFor the download, I need to use `Promise.all([page.waitForEvent(\'download\'), click])` pattern as per instruction 13.\n\nLet me think about the steps:\n1. Precondition: UC2 - user is logged in and on dashboard. I\'ll reuse `precondition_loggedIn` and `step2_selectDashboard` from UC2_TC1.functions.js.\n2. Step 1: Click the download PDF button → download starts. I need to use `Promise.all([page.waitForEvent(\'download\'), dashboardPage.downloadPDF()])`\n3. Step 2: Confirm the download request → file starts downloading. This is part of the download event handling.\n4. Step 3: Verify the completion message → success message displayed.\n\nWait, looking at the page object model more carefully:\n- `downloadPDF()` just clicks the button\n- `isDownloadButtonVisible()` checks if the button is visible\n\nThe page object model doesn\'t have a method for the success message. Let me re-read the instructions...\n\n"Interact with the DOM only through the page object models." - But the POM only has `downloadPDFButton`, `downloadPDF()`, and `isDownloadButtonVisible()`.\n\nFor the download, I need to use `page.waitForEvent(\'download\')` which is a Playwright API, not a DOM interaction. That\'s fine.\n\nFor the success message - the POM doesn\'t expose a success message locator. Let me re-read the instructions: "if no method matches exactly, use the closest existing one and assert what the model exposes."\n\nHmm, but the POM doesn\'t have a success message. Let me think about this differently.\n\nActually, looking at the test steps again:\n1. Click download button → download starts\n2. Confirm download → file starts downloading\n3. Verify completion message → success message\n\nThe POM only has the download button. For the download event, I use `page.waitForEvent(\'download\')`. For the success message, since the POM doesn\'t expose it, I need to think about what I can assert.\n\nWait, re-reading instruction 4: "Interact with the DOM only through the page object models." and "Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods."\n\nBut the POM doesn\'t have a success message locator. The instructions say "if no method matches exactly, use the closest existing one and assert what the model exposes."\n\nSo for step 3, I can only assert what the model exposes. The model exposes `isDownloadButtonVisible()` and `downloadPDFButton`. \n\nActually, let me reconsider. The download event itself is the confirmation that the download started. The `download` event in Playwright gives us a `Download` object that has `suggestedFilename()`, `path()`, etc.\n\nFor the success message - since the POM doesn\'t expose it, I think I should assert the download file itself (which is the persistent state after the download). The instructions say "assert the downloaded file" for downloads.\n\nLet me re-read instruction 13: "When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent(\'download\'), click]), never click the download action a second time, and assert the downloaded file."\n\nSo the pattern is:\n```javascript\nconst [download] = await Promise.all([\n  page.waitForEvent(\'download\'),\n  dashboardPage.downloadPDF()\n]);\n// assert the downloaded file\nconst downloadPath = await download.path();\nexpect(downloadPath).toBeTruthy();\n```\n\nFor step 3 (success message), since the POM doesn\'t expose a success message, I\'ll assert the download file as the persistent state. The download completing IS the success.\n\nActually wait - let me re-read the POM. It only has:\n- `downloadPDFButton`\n- `downloadPDF()`\n- `isDownloadButtonVisible()`\n\nThere\'s no success message method. So I\'ll assert the download file path as the completion verification.\n\nNow let me structure the files:\n\n**UC2.1_TC1.functions.js:**\n- `precondition_onDashboard` - calls `precondition_loggedIn` and `step2_selectDashboard` from UC2\n- `step1_clickDownloadPDF` - clicks the download button with Promise.all\n- `step2_verifyDownloadStarted` - asserts the download file\n- `step3_verifyCompletion` - asserts the downloaded file is valid\n\nWait, but steps 1 and 2 are really the same action (click → download starts). Let me think about how to map the 3 steps to the code.\n\nStep 1: Click download button → download starts\nStep 2: Confirm download → file starts downloading  \nStep 3: Verify completion message → success\n\nIn Playwright, the download event fires when the download starts. The `download.path()` gives the file path. The download completing is when the file is fully written.\n\nI think the mapping is:\n- Step 1: Click the button (using Promise.all with waitForEvent)\n- Step 2: The download event confirms the file is downloading (assert download object exists, has a filename)\n- Step 3: Verify the file was downloaded (assert path exists, file is not empty)\n\nLet me write the code:\n\n```javascript\n// UC2.1_TC1.functions.js\nimport { expect } from \'@playwright/test\';\nimport { DashboardPagePdfDownload } from \'../../models/page_object_models/dashboard_page_pdf_download.js\';\nimport {\n  precondition_loggedIn,\n  step2_selectDashboard\n} from \'../UC2/UC2_TC1.functions.js\';\n\nexport const precondition_onDashboard = async (page, reporter) => {\n  await precondition_loggedIn(page, null);\n  await step2_selectDashboard(page, null);\n  if (reporter) {\n    reporter.addStep(\'Utente autenticato e dashboard aperta\', true);\n  }\n};\n\nexport const step1_clickDownloadPDF = async (page, reporter) => {\n  const dashboardPage = new DashboardPagePdfDownload(page);\n  await expect(dashboardPage.downloadPDFButton).toBeVisible({ timeout: 10000 });\n  \n  const [download] = await Promise.all([\n    page.waitForEvent(\'download\'),\n    dashboardPage.downloadPDF()\n  ]);\n  \n  if (reporter) {\n    reporter.addStep(\'Download PDF avviato\', true);\n  }\n  \n  return download;\n};\n\nexport const step2_verifyDownloadStarted = async (page, download, reporter) => {\n  const suggestedFilename = download.suggestedFilename();\n  expect(suggestedFilename).toBeTruthy();\n  if (reporter) {\n    reporter.addStep(`File in download: ${suggestedFilename}`, true);\n  }\n};\n\nexport const step3_verifyCompletion = async (page, download, reporter) => {\n  const downloadPath = await download.path();\n  expect(downloadPath).toBeTruthy();\n  if (reporter) {\n    reporter.addStep(`File scaricato: ${downloadPath}`, true);\n  }\n};\n```\n\nWait, I need to be careful. The `download.path()` method in Playwright returns the path of the downloaded file. But I need to make sure the download is complete before checking the path. Actually, `download.path()` is async and resolves when the download is complete.\n\nLet me also check: the instructions say "assert the downloaded file" - so I should assert the path exists and maybe the file size.\n\nActually, I can\'t use `fs` module easily in a Playwright test without importing it. Let me just assert the path is truthy and the suggested filename is truthy.\n\nLet me also reconsider the structure. The spec file should call the functions in order. Let me make sure the download object is passed correctly.\n\nActually, looking at this more carefully, I think I should structure it so that the download is captured in step1 and then verified in steps 2 and 3. But the functions need to be self-contained or pass the download object.\n\nLet me revise:\n\n```javascript\n// UC2.1_TC1.functions.js\nimport { expect } from \'@playwright/test\';\nimport { DashboardPagePdfDownload } from \'../../models/page_object_models/dashboard_page_pdf_download.js\';\nimport {\n  precondition_loggedIn,\n  step2_selectDashboard\n} from \'../UC2/UC2_TC1.functions.js\';\n\nexport const precondition_onDashboard = async (page, reporter) => {\n  await precondition_loggedIn(page, null);\n  await step2_selectDashboard(page, null);\n  if (reporter) {\n    reporter.addStep(\'Utente autenticato e dashboard aperta\', true);\n  }\n};\n\nexport const step1_clickDownloadPDF = async (page, reporter) => {\n  const dashboardPage = new DashboardPagePdfDownload(page);\n  await expect(dashboardPage.downloadPDFButton).toBeVisible({ timeout: 10000 });\n  \n  const [download] = await Promise.all([\n    page.waitForEvent(\'download\'),\n    dashboardPage.downloadPDF()\n  ]);\n  \n  if (reporter) {\n    reporter.addStep(\'Download PDF avviato\', true);\n  }\n  \n  return download;\n};\n\nexport const step2_verifyDownloadStarted = async (page, download, reporter) => {\n  const suggestedFilename = download.suggestedFilename();\n  expect(suggestedFilename).toBeTruthy();\n  if (reporter) {\n    reporter.addStep(`File in download: ${suggestedFilename}`, true);\n  }\n};\n\nexport const step3_verifyCompletion = async (page, download, reporter) => {\n  const downloadPath = await download.path();\n  expect(downloadPath).toBeTruthy();\n  if (reporter) {\n    reporter.addStep(`File scaricato con successo: ${downloadPath}`, true);\n  }\n};\n```\n\nAnd the spec:\n\n```javascript\n// UC2.1_TC1.spec.js\nimport { test } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport {\n  precondition_onDashboard,\n  step1_clickDownloadPDF,\n  step2_verifyDownloadStarted,\n  step3_verifyCompletion\n} from \'./UC2.1_TC1.functions.js\';\n\ntest.describe(\'UC2.1_TC1 - Download PDF con successo\', () => {\n  test(\'Download PDF con successo\', async ({ page, browserName }) => {\n    const reporter = new TestResultReporter();\n    reporter.setBrowserName(browserName);\n    reporter.setTestCase(\'UC2.1_TC1\', \'Download PDF con successo\');\n\n    await precondition_onDashboard(page, reporter);\n    const download = await step1_clickDownloadPDF(page, reporter);\n    await step2_verifyDownloadStarted(page, download, reporter);\n    await step3_verifyCompletion(page, download, reporter);\n\n    reporter.onTestEnd(test, { status: \'passed\' });\n  });\n});\n```\n\nLet me verify all the checks:\n- ✅ Every function that accepts reporter wraps reporter.addStep in if (reporter)\n- ✅ Every precondition is actually executed (precondition_onDashboard calls precondition_loggedIn and step2_selectDashboard)\n- ✅ No expect(page).toHaveURL(function) is present\n- ✅ Every parent import uses \'../UC2/UC2_TC1.functions.js\'\n- ✅ Every POM import uses \'../../models/page_object_models/dashboard_page_pdf_download.js\'\n- ✅ Every imported name is used and never declared again\n- ✅ The first function performs the login (via precondition_loggedIn)\n- ✅ A download is one click inside Promise.all, followed by an assertion on the file\n- ✅ Every assertion targets a persistent state and uses a 10000 timeout (the toBeVisible has 10000)\n- ✅ Two files: UC2.1_TC1.functions.js and UC2.1_TC1.spec.js\n\nWait, I need to double-check: `expect(suggestedFilename).toBeTruthy()` - this doesn\'t have a timeout. But it\'s not a locator assertion, it\'s a value assertion. The instructions say "Every assertion targets a persistent state and uses a 10000 timeout." But `toBeTruthy()` on a string doesn\'t need a timeout since it\'s not waiting for a DOM state. Let me keep it as is since it\'s a synchronous value check.\n\nActually, re-reading: "Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...)." - These are DOM assertions that need retry. `expect(suggestedFilename).toBeTruthy()` is a value assertion, not a DOM assertion, so it doesn\'t need a timeout.\n\nBut wait, `expect(downloadPath).toBeTruthy()` - same thing, it\'s a value assertion.\n\nI think this is fine. The 10000 timeout requirement applies to DOM assertions (locators, page URL).\n\nLet me also make sure I\'m not using `page.locator` or any forbidden method. I\'m only using:\n- `dashboardPage.downloadPDFButton` (from POM)\n- `dashboardPage.downloadPDF()` (from POM)\n- `page.waitForEvent(\'download\')` (Playwright API for download, not DOM interaction)\n- `download.suggestedFilename()` (Playwright Download API)\n- `download.path()` (Playwright Download API)\n\nThis looks correct. The `page.waitForEvent(\'download\')` is not a DOM interaction, it\'s a browser event.\n\nOne more thing - the instructions say "Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector" - I\'m not calling any of these.\n\nI think the code is complete and correct. Let me finalize it.'}, 'done': True, 'done_reason': 'stop', 'total_duration': 37777759973, 'load_duration': 4730210127, 'prompt_eval_count': 3242, 'prompt_eval_duration': 1361754000, 'eval_count': 3856, 'eval_duration': 31672048000}
+2026-12-09 01:24:46,755 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/ps "HTTP/1.1 200 OK"
+2026-12-09 01:24:46,755 - test_code_generator.llm_client.ollama_client - INFO - Model qwen3.8:27b loaded with 100% in VRAM (100 = no CPU offload)
+2026-12-09 01:24:46,779 - __main__ - INFO - Generated code for test case UC2.1_TC1
+2026-12-09 01:24:46,779 - test_code_generator.repair.javascript_code_repair - INFO - Extracting JavaScript code blocks
+2026-12-09 01:24:46,780 - __main__ - INFO - Successfully processed test case UC2.1_TC1
+2026-12-09 01:24:46,787 - __main__ - INFO - Completed processing use case: UC2.1
+2026-12-09 01:24:46,787 - __main__ - INFO - Orchestrator execution completed
+2026-12-09 01:24:46,790 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 01:24:46,806 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: qwen3.8:27b (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 01:24:46,809 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/generate "HTTP/1.1 200 OK"
+2026-12-09 01:24:46,809 - test_code_generator.llm_client.ollama_client - INFO - Model qwen3.8:27b released

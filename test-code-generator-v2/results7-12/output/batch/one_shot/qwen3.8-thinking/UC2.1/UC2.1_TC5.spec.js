@@ -1,0 +1,17 @@
+import { test } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { openDashboardAndVerifyDownloadButton, clickDownloadAndVerifyFile, verifyFileContent } from './UC2.1_TC5.functions.js';
+
+test('UC2.1_TC5 - Download PDF con verifica del formato del file', async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase('UC2.1_TC5', 'Download PDF con verifica del formato del file');
+
+    await openDashboardAndVerifyDownloadButton(page, reporter);
+    await clickDownloadAndVerifyFile(page, reporter);
+    await verifyFileContent(page, reporter);
+
+    reporter.onTestEnd(test, { status: 'passed' });
+});

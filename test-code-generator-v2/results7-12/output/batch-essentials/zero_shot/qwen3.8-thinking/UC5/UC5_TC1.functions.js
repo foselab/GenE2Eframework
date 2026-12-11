@@ -1,0 +1,39 @@
+import { expect } from '@playwright/test';
+
+import { NavbarPage } from '../../models/page_object_models/navbar_page.js';
+
+import { step1_fillCredentials, step2_clickLogin, step3_verifySuccess } from '../UC1/UC1_TC1.functions.js';
+
+export const step1_loginAndOpenMenu = async (page, reporter) => {
+  await step1_fillCredentials(page, null);
+  await step2_clickLogin(page, null);
+  await step3_verifySuccess(page, null);
+
+  const navbarPage = new NavbarPage(page);
+  await navbarPage.waitForUserMenu();
+  await navbarPage.clickUserIcon();
+  await expect(navbarPage.languageMenu).toBeVisible({ timeout: 10000 });
+
+  if (reporter) {
+    reporter.addStep('Accedi al portale e clicca sul proprio nome utente in alto a destra', true);
+  }
+};
+
+export const step2_selectItalian = async (page, reporter) => {
+  const navbarPage = new NavbarPage(page);
+  await navbarPage.selectItalianLanguage();
+  await page.waitForLoadState('networkidle', { timeout: 20000 });
+
+  if (reporter) {
+    reporter.addStep('Seleziona la lingua italiana dal menù a tendina', true);
+  }
+};
+
+export const step3_verifyItalian = async (page, reporter) => {
+  const navbarPage = new NavbarPage(page);
+  await expect(navbarPage.italianLanguageSelection).toHaveClass(/active/, { timeout: 10000 });
+
+  if (reporter) {
+    reporter.addStep('Verifica che il portale sia visualizzato in italiano', true);
+  }
+};

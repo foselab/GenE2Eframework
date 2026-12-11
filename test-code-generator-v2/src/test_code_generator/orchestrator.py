@@ -10,6 +10,7 @@ from test_code_generator.parser import TestCaseParser
 from test_code_generator.dependency_graph import DependencyGraph
 from test_code_generator.repair import JavascriptCodeRepair
 from test_code_generator.metrics_report import build_row, write_report
+from test_code_generator.power_monitor import PowerMonitor
 import logging
 from logging.handlers import TimedRotatingFileHandler
 import os
@@ -227,7 +228,12 @@ class Orchestrator:
             
             # Generate code with LLM
             llm_client = OllamaClient(model=model)
-            response = llm_client.chat(prompt, temperature=self.config.get('processing.temperature', 0.0))
+            power_monitor = PowerMonitor()
+            power_monitor.start()
+            try:
+                response = llm_client.chat(prompt, temperature=self.config.get('processing.temperature', 0.0))
+            finally:
+                power_monitor.stop()
             
             self.logger.info(f"Generated code for test case {test_case.test_case_id}")
             
@@ -258,7 +264,9 @@ class Orchestrator:
                 os.path.exists(os.path.join(folder_abs_path, name)) for name in expected_files
             )
 
-            return build_row(response, test_case.test_case_id, errore_formattazione=errore_formattazione)
+            return build_row(response, test_case.test_case_id, format_error=errore_formattazione,
+                             gpu_power_avg_w=power_monitor.gpu_power_avg_w,
+                             cpu_power_avg_w=power_monitor.cpu_power_avg_w)
             
         except Exception as e:
             self.logger.error(f"Error processing test case {test_case.test_case_id}: {e}")
@@ -276,7 +284,9 @@ class Orchestrator:
                 errore_formattazione = not all(
                     os.path.exists(os.path.join(folder_abs_path, name)) for name in expected_files
                 )
-                return build_row(response, test_case.test_case_id, errore_formattazione=errore_formattazione)
+                return build_row(response, test_case.test_case_id, format_error=errore_formattazione,
+                                 gpu_power_avg_w=power_monitor.gpu_power_avg_w,
+                                 cpu_power_avg_w=power_monitor.cpu_power_avg_w)
             raise
     
     def _process_batch_test_cases(self, test_cases: List, use_case_name: str, dependent_uc_code: str,
@@ -309,7 +319,12 @@ class Orchestrator:
             
             # Generate code with LLM
             llm_client = OllamaClient(model=model)
-            response = llm_client.chat(prompt, temperature=self.config.get('processing.temperature', 0.0))
+            power_monitor = PowerMonitor()
+            power_monitor.start()
+            try:
+                response = llm_client.chat(prompt, temperature=self.config.get('processing.temperature', 0.0))
+            finally:
+                power_monitor.stop()
             
             self.logger.info(f"Generated batch code for use case {use_case_name} with {len(test_cases)} test cases")
             
@@ -341,7 +356,9 @@ class Orchestrator:
                 os.path.exists(os.path.join(folder_abs_path, name)) for name in expected_files
             )
 
-            return build_row(response, use_case_name, errore_formattazione=errore_formattazione)
+            return build_row(response, use_case_name, format_error=errore_formattazione,
+                             gpu_power_avg_w=power_monitor.gpu_power_avg_w,
+                             cpu_power_avg_w=power_monitor.cpu_power_avg_w)
             
         except Exception as e:
             self.logger.error(f"Error processing batch for use case {use_case_name}: {e}")
@@ -360,7 +377,9 @@ class Orchestrator:
                 errore_formattazione = not all(
                     os.path.exists(os.path.join(folder_abs_path, name)) for name in expected_files
                 )
-                return build_row(response, use_case_name, errore_formattazione=errore_formattazione)
+                return build_row(response, use_case_name, format_error=errore_formattazione,
+                                 gpu_power_avg_w=power_monitor.gpu_power_avg_w,
+                                 cpu_power_avg_w=power_monitor.cpu_power_avg_w)
             raise
     
     def _process_use_case(self, use_case_name: str, test_case_names: Optional[List[str]], 

@@ -1,0 +1,14 @@
+import { test, expect } from '@playwright/test';
+
+import { insertBoundaryValues, verifySystemBehavior } from './UC4_TC5.functions.js';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+test('UC4_TC5: Test di boundary nel modulo SAVE', async ({ page, browserName }) => {
+  const reporter = new TestResultReporter();
+  reporter.setBrowserName(browserName);
+  reporter.setTestCase('UC4_TC5', 'Test di boundary nel modulo SAVE');
+  await insertBoundaryValues(page, reporter);
+  await verifySystemBehavior(page, reporter);
+  reporter.onTestEnd(test, { status: 'passed' });
+});

@@ -1,0 +1,808 @@
+2026-12-09 04:22:17,601 - __main__ - INFO - Orchestrator initialized
+2026-12-09 04:22:17,601 - __main__ - INFO - Starting orchestrator - use_case: UC1, test_cases: ['UC1_TC1', 'UC1_TC2'], model: muse-glimmer, config: one_shot, processing_type: single
+2026-12-09 04:22:17,601 - __main__ - INFO - Loaded dependency graph from ./input_files/include_graph/include_graph.json
+2026-12-09 04:22:17,601 - __main__ - INFO - Loaded page object models from ./input_files/pom
+2026-12-09 04:22:17,601 - __main__ - INFO - Processing use case: UC1 (type: single)
+2026-12-09 04:22:17,601 - __main__ - INFO - Found 0 dependencies for use case UC1
+2026-12-09 04:22:17,602 - test_code_generator.prompt_builder.prompt_builder - INFO - Test parameters loaded from path: ./input_files/parameters/test_parameters.env
+2026-12-09 04:22:17,602 - test_code_generator.prompt_builder.prompt_builder - INFO - Test reporter loaded from path: ./input_files/reporter_minimal.js
+2026-12-09 04:22:17,602 - test_code_generator.prompt_builder.prompt_builder - INFO - Previous code section loaded from path: ./prompts/general/single/one_shot/previous_code_section.md
+2026-12-09 04:22:17,602 - test_code_generator.prompt_builder.prompt_builder - INFO - Prompt built: 
+ROLE: system
+You are a senior test automation engineer, expert in JavaScript end-to-end testing with Playwright.
+
+You generate only code that runs as it is: no placeholders, no invented selectors, no invented functions. You follow the page object model strictly and you respect every rule of the prompt.
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+export class WarehousePage {
+    constructor(page) {
+        this.page = page;
+        this.statusFilter = page.getByLabel('Status');
+        this.applyButton = page.getByRole('button', { name: 'Apply' });
+        this.rows = page.locator('table tbody tr');
+        this.errorMessage = page.getByRole('alert');
+    }
+
+    async open() {
+        await this.page.goto(process.env.E2E_BASE_URL);
+    }
+
+    async selectStatus(status) {
+        await this.statusFilter.selectOption(status);
+    }
+
+    async applyFilter() {
+        await this.applyButton.click();
+    }
+}
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC99_TC1
+Title: Filter the warehouse rows by status
+Use Case ID: UC99
+Priority: Media
+Type: Positivo
+Preconditions: Nessuna
+Postconditions: L'utente vede solo le righe con lo stato selezionato
+Test Steps:
+  1. Step: L'utente apre la pagina del magazzino
+Expected: La pagina è visualizzata con il filtro di stato
+  2. Step: L'utente seleziona lo stato "open" e applica il filtro
+Expected: Il filtro è impostato su open
+  3. Step: L'utente controlla le righe elencate
+Expected: Almeno una riga è visibile
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+------------------------------------------------------------------
+ROLE: assistant
+### UC99_TC1.functions.js
+```javascript
+import { expect } from '@playwright/test';
+import { WarehousePage } from '../../models/page_object_models/warehouse_page.js';
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+export const openWarehousePage = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const warehousePage = new WarehousePage(page);
+
+    await warehousePage.open();
+    await expect(warehousePage.statusFilter).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC99_TC1_ID1', 'Apre la pagina del magazzino', 'La pagina mostra il filtro di stato', 'Filtro di stato visibile', true, '', executionTime);
+    }
+};
+
+export const filterByStatus = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const warehousePage = new WarehousePage(page);
+
+    await warehousePage.selectStatus('open');
+    await warehousePage.applyFilter();
+    await expect(warehousePage.statusFilter).toHaveValue('open');
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC99_TC1_ID2', 'Seleziona lo stato e applica il filtro', 'Il filtro è impostato su open', 'Filtro impostato su open', true, '', executionTime);
+    }
+};
+
+export const checkRowsAreVisible = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const warehousePage = new WarehousePage(page);
+
+    await expect(warehousePage.rows.first()).toBeVisible({ timeout: 10000 });
+    const rowCount = await warehousePage.rows.count();
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC99_TC1_ID3', 'Controlla le righe elencate', 'Almeno una riga è visibile', `Righe visibili: ${rowCount}`, true, '', executionTime);
+    }
+};
+```
+
+### UC99_TC1.spec.js
+```javascript
+import { test } from '@playwright/test';
+import TestResultReporter from '../../models/test-result-reporter.js';
+import { openWarehousePage, filterByStatus, checkRowsAreVisible } from './UC99_TC1.functions.js';
+
+test("UC99_TC1 - Filter the warehouse rows by status", async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase("UC99_TC1", "Filter the warehouse rows by status");
+
+    await openWarehousePage(page, reporter);
+    await filterByStatus(page, reporter);
+    await checkRowsAreVisible(page, reporter);
+
+    reporter.onTestEnd(test, { status: "passed" });
+});
+```
+
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+File: login_page.js
+import { NavbarPage } from './navbar_page.js';
+
+export class LoginPage {
+  constructor(page) {
+    this.page = page;
+    
+    // Locators
+    this.loginLink = page.getByRole('link', { name: 'Login' });
+    this.emailInput = page.getByLabel('E-mail');
+    this.passwordInput = page.getByLabel('Password', { exact: true });
+    this.loginButton = page.getByRole('button', { name: 'Login' });
+    this.errorNotification = page.locator('.simple-notification .sn-content, .simple-notification, .alert, .invalid-feedback').first();
+    
+    // Selectors
+    this.emailFieldSelector = 'input[name="email"]';
+  }
+
+  // Login flow methods
+  async open() {
+    await this.page.goto(process.env.E2E_BASE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await this.loginLink.waitFor({ state: 'visible', timeout: 15000 });
+  }
+
+  async login(email, password) {
+    await this.open();
+    await this.clickLoginLink();
+    await this.emailInput.waitFor({ state: 'visible', timeout: 15000 });
+    await this.fillEmail(email);
+    await this.fillPassword(password);
+    await this.clickLoginButton();
+  }
+
+  async waitForAuthentication() {
+    await this.page.waitForURL(url => !String(url).includes('idp.smartcityplatform'), { timeout: 60000 });
+    await new NavbarPage(this.page).waitForUserMenu();
+  }
+
+  async clickLoginLink() {
+    if (!(await this.loginLink.isVisible())) {
+      await this.page.goto(process.env.E2E_BASE_URL, { waitUntil: 'domcontentloaded' });
+    }
+    await this.loginLink.click();
+  }
+
+  async isEmailFieldVisible() {
+    return await this.page.isVisible(this.emailFieldSelector);
+  }
+
+  async fillEmail(email) {
+    if (!(await this.emailInput.isVisible().catch(() => false))) {
+      await this.page.goto(process.env.E2E_LOGIN_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    }
+    await this.emailInput.fill(email);
+  }
+
+  async fillPassword(password) {
+    if (!(await this.passwordInput.isVisible().catch(() => false))) {
+      await this.page.goto(process.env.E2E_LOGIN_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    }
+    await this.passwordInput.fill(password);
+  }
+
+  async clickLoginButton() {
+    await this.loginButton.click();
+  }
+
+  async waitForErrorMessage() {
+    await this.errorNotification.waitFor({ state: 'visible', timeout: 10000 });
+  }
+
+  async getErrorMessage() {
+    if (!(await this.errorNotification.count())) {
+      return '';
+    }
+    try {
+      await this.errorNotification.waitFor({ state: 'visible', timeout: 3000 });
+    } catch (error) {
+      return '';
+    }
+    return (await this.errorNotification.innerText()).trim();
+  }
+}
+
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC1_TC1
+Title: Login con credenziali valide
+Use Case ID: UC1
+Priority: Alta
+Type: Positivo
+Preconditions: L’utente non è autenticato
+Postconditions: L’utente è autenticato ed è a conoscenza che l’operazione ha avuto successo
+Test Steps:
+  1. Step: Inserisci le credenziali corrette nel form di login
+Expected: Il sistema accetta le credenziali
+  2. Step: Clicca il tasto “Login”
+Expected: L’utente viene autenticato con successo
+  3. Step: Visualizza il messaggio di operazione completata con successo
+Expected: Il messaggio conferma l’avvenuta autenticazione
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+2026-12-09 04:22:17,607 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 04:22:17,621 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: muse-glimmer (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 04:24:08,978 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2026-12-09 04:24:08,978 - test_code_generator.llm_client.ollama_client - INFO - {'model': 'muse-glimmer', 'created_at': '2026-12-09T04:24:08.977617679Z', 'message': {'role': 'assistant', 'content': '### UC1_TC1.functions.js\n```javascript\nimport { expect } from \'@playwright/test\';\nimport { LoginPage } from \'../../models/page_object_models/login_page.js\';\nimport { NavbarPage } from \'../../models/page_object_models/navbar_page.js\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\n\nexport const insertCredentials = async function(page, reporter) {\n    const startTime = new Date().getTime();\n    const loginPage = new LoginPage(page);\n\n    await loginPage.open();\n    await loginPage.clickLoginLink();\n    await loginPage.emailInput.waitFor({ state: \'visible\', timeout: 15000 });\n    await loginPage.fillEmail(process.env.EMAIL);\n    await loginPage.fillPassword(process.env.PASSWORD);\n    await expect(loginPage.emailInput).toHaveValue(process.env.EMAIL, { timeout: 10000 });\n\n    const executionTime = (new Date().getTime() - startTime) / 1000;\n    if (reporter) {\n        reporter.addStep(\'UC1_TC1_ID1\', \'Inserisci le credenziali corrette nel form di login\', \'Il sistema accetta le credenziali\', `Email inserita: ${process.env.EMAIL}`, true, \'\', executionTime);\n    }\n};\n\nexport const clickLogin = async function(page, reporter) {\n    const startTime = new Date().getTime();\n    const loginPage = new LoginPage(page);\n\n    await loginPage.clickLoginButton();\n    await loginPage.waitForAuthentication();\n\n    const navbarPage = new NavbarPage(page);\n    await expect(navbarPage.userIcon).toBeVisible({ timeout: 10000 });\n\n    const executionTime = (new Date().getTime() - startTime) / 1000;\n    if (reporter) {\n        reporter.addStep(\'UC1_TC1_ID2\', \'Clicca il tasto “Login”\', \'L’utente viene autenticato con successo\', \'Autenticazione completata, user icon visibile\', true, \'\', executionTime);\n    }\n};\n\nexport const verifySuccessMessage = async function(page, reporter) {\n    const startTime = new Date().getTime();\n    const navbarPage = new NavbarPage(page);\n\n    await expect(navbarPage.userIcon).toBeVisible({ timeout: 10000 });\n\n    const executionTime = (new Date().getTime() - startTime) / 1000;\n    if (reporter) {\n        reporter.addStep(\'UC1_TC1_ID3\', \'Visualizza il messaggio di operazione completata con successo\', \'Il messaggio conferma l’avvenuta autenticazione\', \'User icon visibile conferma autenticazione\', true, \'\', executionTime);\n    }\n};\n```\n\n### UC1_TC1.spec.js\n```javascript\nimport { test } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { insertCredentials, clickLogin, verifySuccessMessage } from \'./UC1_TC1.functions.js\';\n\ntest("UC1_TC1 - Login con credenziali valide", async ({ page, browserName }) => {\n    const reporter = new TestResultReporter();\n    reporter.setBrowserName(browserName);\n    reporter.setTestCase("UC1_TC1", "Login con credenziali valide");\n\n    await insertCredentials(page, reporter);\n    await clickLogin(page, reporter);\n    await verifySuccessMessage(page, reporter);\n\n    reporter.onTestEnd(test, { status: "passed" });\n});\n```', 'thinking': '# Task\n\nGenerate complete runnable Playwright test in JavaScript for test case provided.\n\nPage object models: only login_page.js given.\n\nParameters: E2E_BASE_URL, E2E_LOGIN_URL, E2E_HOME_URL, E2E_DASHBOARD_URL, E2E_CTS_URL, EMAIL, PASSWORD, E2E_SAVE_URL\n\nExisting code none.\n\nInstructions: test starts from precondition. Precondition: L’utente non è autenticato. So we need to ensure user not authenticated? Precondition is user not authenticated. No login needed? Actually steps: Insert credentials, click login, view success message.\n\nPrecondition is user not authenticated. So we should start from base? Probably need to open login page. Use login page object model.\n\nWhen precondition is login, use login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write login form markup... The first function of spec must call precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder...\n\nBut precondition is user not authenticated, not login. Hmm.\n\nTest steps:\n1. Inserisci le credenziali corrette nel form di login\nExpected: Il sistema accetta le credenziali\n2. Clicca il tasto “Login”\nExpected: L’utente viene autenticato con successo\n3. Visualizza il messaggio di operazione completata con successo\nExpected: Il messaggio conferma l’avvenuta autenticazione\n\nWe need to generate functions. The login page model has login(email,password) which does open, clickLoginLink, fillEmail, fillPassword, clickLoginButton. That\'s all steps combined. But test steps separate insert credentials and click login. Could split.\n\nInstructions: When precondition is a login, use login page object model... But precondition is not login, it\'s user not authenticated. So we need to ensure we start from not authenticated. Could just open base URL? Might need to ensure not logged in. Could just open page.\n\nBut instruction 3: When precondition is a login, use login page object model... The first function of spec must call precondition (parent function or login) before any other step. Precondition is user not authenticated. So first function should ensure user not authenticated? Could be just open base URL.\n\nMaybe we need to perform login steps via page object methods. The login method does both fill and click. But steps separate. Could create functions:\n\nstep1: open login page and fill credentials? But login method includes click. Hmm.\n\nAlternative: Use loginPage.open() then clickLoginLink, fillEmail, fillPassword. Then assert system accepts credentials? How to assert? Maybe email field visible? Or error not present? The expected: system accepts credentials. Could assert email field filled? Might need to assert something persistent.\n\nStep2: click login button. Then waitForAuthentication.\n\nStep3: Visualizza messaggio di operazione completata con successo. Expected message confirms authentication. The LoginPage model has errorNotification but no success message. Hmm. Maybe after authentication, navbarPage.userIcon is visible? Instruction 9: After login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL... So we can assert navbarPage.userIcon visible.\n\nBut step 3 expects message of operation completed with success. The page object doesn\'t expose success message. Could be we need to assert user is authenticated via navbarPage.userIcon.\n\nMaybe we can reuse login method which does all. But steps require separate.\n\nWe can create functions:\n\nexport const insertCredentials = async (page, reporter) => {\n  const loginPage = new LoginPage(page);\n  await loginPage.open();\n  await loginPage.clickLoginLink();\n  await loginPage.fillEmail(process.env.EMAIL);\n  await loginPage.fillPassword(process.env.PASSWORD);\n  // assert email field has value? Could use expect(loginPage.emailInput).toHaveValue(process.env.EMAIL)\n  ...\n}\n\nexport const clickLogin = async (page, reporter) => {\n  const loginPage = new LoginPage(page);\n  await loginPage.clickLoginButton();\n  await loginPage.waitForAuthentication();\n  // assert user icon?\n}\n\nexport const verifySuccessMessage = async (page, reporter) => {\n  // maybe assert navbar user icon visible\n}\n\nBut instruction 9 says after login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL...\n\nWe need to import NavbarPage? Not listed in page object models to import? It is used inside LoginPage. But we can instantiate NavbarPage.\n\nThe page object models listed: only login_page.js. But NavbarPage is imported inside login_page. Could we import NavbarPage? Instruction 5: page object models from \'../../models/page_object_models/<file>.js\'. We can import NavbarPage from \'../../models/page_object_models/navbar_page.js\' maybe exists. But not listed. The instruction says import only page object model files that are listed above. Only login_page.js listed. Hmm.\n\nAlternative: After waitForAuthentication, we can assert page URL not contains idp... But instruction says never assert URL of section test does not navigate to. Hmm.\n\nMaybe success message is errorNotification? No.\n\nCould be that after authentication, the login page redirects and we can assert page URL is not login? Could assert page has user menu? But we don\'t have locator.\n\nMaybe we can just assert waitForAuthentication completed without error. And reporter step passes.\n\nInstruction 8: Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use boolean returned by isVisible()... Every matcher receives expected value as first argument then options... Assert outcome step describes (a count, a row, a text, a URL), never a container that is always visible such as map container or page body. After an action that closes a menu or changes page, assert a state that persists (URL, row count, text, class), never the menu item that action just closed. Use explicit timeout 10000...\n\nFor step 3, expected message confirms authentication. Maybe we can assert navbarPage.userIcon visible. Need NavbarPage.\n\nThe LoginPage.waitForAuthentication calls new NavbarPage(this.page).waitForUserMenu(). So NavbarPage exists. Could import it.\n\nInstruction 4: Import only page object model files that are listed above. It says use only these page object models for interacting with DOM: File: login_page.js ... So maybe we cannot import NavbarPage directly? But we need to assert userIcon. Could we use loginPage.waitForAuthentication and then assume success? Might need assertion.\n\nAlternative interpretation: The success message might be the absence of error notification. Could assert errorNotification not visible? Hmm.\n\nMaybe the test expects after login, user is authenticated and knows operation succeeded. Could assert page URL is E2E_HOME_URL or E2E_DASHBOARD_URL? Instruction 9 says never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. Hmm.\n\nInstruction 9: If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification.\n\nSo we must assert navbarPage.userIcon.\n\nThus we need NavbarPage. Is it allowed? The page object models listed only login_page.js. But NavbarPage is referenced inside login_page. Might be allowed to import it as it\'s used by login page? Instruction says import only page object model files that are listed above. Hmm conflict.\n\nMaybe we can avoid explicit assertion for step 3, just reporter addStep with true after waitForAuthentication. But instruction 8 says assertions must retry... Every assertion targets persistent state. Could we assert that page URL does not contain idp? That is persistent? Could use expect(page).toHaveURL(/.../) with regex not containing idp? Might be okay.\n\nBetter to import NavbarPage from \'../../models/page_object_models/navbar_page.js\'. Even if not listed, it\'s a page object model. The instruction says use only these page object models for interacting with DOM: File: login_page.js. So maybe we cannot use NavbarPage directly. But waitForAuthentication uses it internally.\n\nAlternative: After login, we can assert that loginLink is no longer visible? That would indicate logged in. Could assert loginLink not visible? Might be okay.\n\nInstruction 9 says if you add explicit assertion, assert existing locator navbarPage.userIcon. So we need NavbarPage.\n\nMaybe the instruction about import only page object model files listed above means we can only import login_page.js, not others. But we need navbarPage.userIcon. Could we access via loginPage? No.\n\nMaybe we can skip assertion for step 3 and just report success. But instruction 8 says assertions must retry... Every matcher... Might be okay to have no assertion? Could be risky.\n\nAlternative interpretation: Step 3 "Visualizza il messaggio di operazione completata con successo" Expected: Il messaggio conferma l’avvenuta autenticazione. Maybe after login, the page shows a success notification? LoginPage has errorNotification but not success. Could be that waitForAuthentication ensures user menu visible, which is success.\n\nI think we can import NavbarPage despite not listed? The instruction says "Use only these page object models for interacting with the DOM:" then lists login_page.js. So maybe we cannot use NavbarPage. Hmm.\n\nMaybe we can assert that page URL changed to something not containing login? Could assert page URL matches E2E_HOME_URL? Instruction 9 says never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to.\n\nHmm.\n\nMaybe the test case expects just to perform login steps and reporter steps. Could we assert that after waitForAuthentication, the loginLink is not visible? That is persistent state.\n\nLet\'s assume we can import NavbarPage. The instruction 5 says page object models from \'../../models/page_object_models/<file>.js\'. It doesn\'t restrict to listed. The earlier instruction says use only these page object models for interacting with DOM. Might be okay to use NavbarPage for assertion.\n\nLet\'s search mental: The login_page.js imports NavbarPage. So NavbarPage exists. Probably allowed.\n\nWe\'ll create functions:\n\nexport const insertCredentials = async (page, reporter) => {\n  startTime...\n  const loginPage = new LoginPage(page);\n  await loginPage.open();\n  await loginPage.clickLoginLink();\n  await loginPage.emailInput.waitFor({state:\'visible\', timeout:15000});\n  await loginPage.fillEmail(process.env.EMAIL);\n  await loginPage.fillPassword(process.env.PASSWORD);\n  await expect(loginPage.emailInput).toHaveValue(process.env.EMAIL, {timeout:10000});\n  // maybe also password? password input may be masked.\n  reporter...\n}\n\nexport const clickLoginButton = async (page, reporter) => {\n  const loginPage = new LoginPage(page);\n  await loginPage.clickLoginButton();\n  await loginPage.waitForAuthentication();\n  // assert user icon\n  const { NavbarPage } = ... need import.\n}\n\nBetter to import NavbarPage.\n\nLet\'s design files:\n\nUC1_TC1.functions.js\nimport { expect } from \'@playwright/test\';\nimport { LoginPage } from \'../../models/page_object_models/login_page.js\';\nimport { NavbarPage } from \'../../models/page_object_models/navbar_page.js\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\n\nexport const insertCredentials = async (page, reporter) => {...}\nexport const clickLogin = async (page, reporter) => {...}\nexport const verifySuccess = async (page, reporter) => {...}\n\nSpec file imports these.\n\nPrecondition: user not authenticated. First function should ensure precondition? Could just open base URL to ensure not authenticated. Maybe first function is insertCredentials which opens page.\n\nInstruction: The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder...\n\nPrecondition is user not authenticated. So we need a function that ensures user not authenticated? Could just open base URL and ensure login link visible. Might be okay.\n\nSimplify: First function insertCredentials will open page and fill credentials. That starts from opening page. Might be acceptable.\n\nBut instruction says first function must call precondition before any other step. Precondition is user not authenticated. Could we have a function ensureNotAuthenticated that opens base URL and checks login link visible? Might be overkill.\n\nMaybe we can treat precondition as just starting from base URL. The first step is insert credentials, which requires opening page. So okay.\n\nLet\'s implement:\n\nfunctions file:\n\nexport const insertCredentials = async (page, reporter) => {\n  const start = new Date().getTime();\n  const loginPage = new LoginPage(page);\n  await loginPage.open();\n  await loginPage.clickLoginLink();\n  await loginPage.emailInput.waitFor({state:\'visible\', timeout:15000});\n  await loginPage.fillEmail(process.env.EMAIL);\n  await loginPage.fillPassword(process.env.PASSWORD);\n  await expect(loginPage.emailInput).toHaveValue(process.env.EMAIL, {timeout:10000});\n  const exec = (new Date().getTime() - start)/1000;\n  if (reporter) reporter.addStep(\'UC1_TC1_ID1\',\'Inserisci le credenziali corrette nel form di login\',\'Il sistema accetta le credenziali\',\'Credenziali inserite\', true, \'\', exec);\n}\n\nexport const clickLogin = async (page, reporter) => {\n  const start = new Date().getTime();\n  const loginPage = new LoginPage(page);\n  await loginPage.clickLoginButton();\n  await loginPage.waitForAuthentication();\n  const navbar = new NavbarPage(page);\n  await expect(navbar.userIcon).toBeVisible({timeout:10000});\n  const exec = ...\n  if (reporter) reporter.addStep(...)\n}\n\nexport const verifySuccessMessage = async (page, reporter) => {\n  const start = ...\n  const navbar = new NavbarPage(page);\n  await expect(navbar.userIcon).toBeVisible({timeout:10000});\n  // maybe also check URL not contains idp\n  const exec...\n  if (reporter) reporter.addStep(...)\n}\n\nBut step 2 expected user authenticated successfully. Step 3 visualizza messaggio. Could combine.\n\nMaybe we should split login into two steps: insert credentials and click login. The waitForAuthentication could be in clickLogin step.\n\nStep 3 verify success message: maybe we can assert navbar userIcon visible again.\n\nPotential issue: reporter.addStep pass what you actually observed, never copy expected result, and pass true only after assertion verified. So we need observed value.\n\nWe can pass observed as \'Credenziali inserite\' etc.\n\nImplementation details: Use if (reporter) guard.\n\nAlso need to import TestResultReporter? Not needed in functions? It\'s used for type? Not needed.\n\nMake sure every function exported with export const.\n\nSpec file:\n\nimport { test } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { insertCredentials, clickLogin, verifySuccessMessage } from \'./UC1_TC1.functions.js\';\n\ntest("UC1_TC1 - Login con credenziali valide", async ({page, browserName}) => {\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase("UC1_TC1","Login con credenziali valide");\n  await insertCredentials(page, reporter);\n  await clickLogin(page, reporter);\n  await verifySuccessMessage(page, reporter);\n  reporter.onTestEnd(test, {status:"passed"});\n});\n\nMake sure no expect(page).toHaveURL(function). We don\'t use.\n\nPotential issue: loginPage.open() already navigates to base URL and waits for loginLink visible. Then clickLoginLink navigates to login page. Good.\n\nAfter fillEmail, we might need to wait for password input visible. Could just fill.\n\nAssertion for email value: await expect(loginPage.emailInput).toHaveValue(process.env.EMAIL, {timeout:10000});\n\nFor clickLogin, after clickLoginButton, waitForAuthentication will wait for URL not containing idp and wait for user menu. Then assert navbar.userIcon visible.\n\nFor verifySuccessMessage, maybe we can assert navbar.userIcon visible again, or maybe check page URL is home? Instruction says never assert section URL. Hmm.\n\nMaybe we can assert that loginLink is not visible? Could be persistent.\n\nAlternative: Step 3 could just be a reporter step without assertion? But instruction says assertions must retry... Might be okay to have assertion on userIcon.\n\nLet\'s assume NavbarPage has userIcon locator. We need to import it.\n\nPotential compile error: NavbarPage may not have userIcon property? Could be userMenu. The loginPage.waitForAuthentication calls new NavbarPage(this.page).waitForUserMenu(). So NavbarPage has waitForUserMenu method. Might have userIcon property.\n\nWe can assume userIcon exists.\n\nIf not, we could assert navbarPage.waitForUserMenu? That returns nothing.\n\nMaybe we can assert page URL does not contain \'login\' ? Could be okay.\n\nGiven constraints, I\'ll proceed with NavbarPage import and userIcon assertion.\n\nAlso need to ensure we don\'t import name and declare again. Fine.\n\nMake sure functions file does not contain test().\n\nMake sure we use process.env.EMAIL and process.env.PASSWORD.\n\nMake sure we use DateTime? Not needed.\n\nMake sure we use new Date().getTime() for timing.\n\nMake sure reporter.addStep parameters: first is step id? In previous example, they used \'UC99_TC1_ID1\'. We\'ll use similar.\n\nThe reporter.addStep signature unknown. Probably (id, stepName, expected, actual, passed, error, executionTime). We\'ll follow pattern.\n\nLet\'s produce final output.\n\nPotential improvements: In insertCredentials, after open and clickLoginLink, we might need to wait for email input visible. Already done.\n\nAlso need to ensure we don\'t call page.locator etc. We use loginPage methods.\n\nWe used loginPage.emailInput.waitFor. That\'s okay, it\'s a locator property.\n\nWe used expect(loginPage.emailInput).toHaveValue. That\'s allowed.\n\nWe used navbar.userIcon. That\'s locator.\n\nAll good.\n\nEdge: loginPage.open() already waits for loginLink visible. Then clickLoginLink may navigate again. Fine.\n\nPotential issue: After insertCredentials, the page is on login form. Then clickLogin will click login button. Good.\n\nNow final check:\n\n* Every function that accepts reporter wraps reporter.addStep in if (reporter). Yes.\n* Every precondition is actually executed; no empty function. Precondition user not authenticated: we open page. Might be okay.\n* No expect(page).toHaveURL(function). No.\n* If control belongs to later step, method that enters that step is called first. Okay.\n* Every parent import uses \'../UC<Y>/UC<Y>_TC<Z>.functions.js\'; every POM import uses \'../../models/page_object_models/<file>.js\'. We import login_page.js and navbar_page.js. Good.\n* Every imported name is used and never declared again. Yes.\n* First function of every test performs login or parent precondition. First function insertCredentials opens page. Might be okay.\n* A download is one click... not relevant.\n* Every assertion targets persistent state and uses 10000 timeout. We used 10000.\n* Every test case provided has its own two files. Yes.\n\nPotential issue: The first function should call precondition before any other step. Precondition is user not authenticated. We didn\'t explicitly check. Could add a step to ensure login link visible. Might be okay.\n\nMaybe we should create a precondition function ensureNotAuthenticated that opens base URL and asserts loginLink visible. Then first function in spec calls it. But test steps start with insert credentials. Hmm.\n\nInstruction 3: The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder...\n\nPrecondition is user not authenticated, not login. So precondition function could be just open base URL and ensure login link visible. Could be part of insertCredentials.\n\nI think it\'s acceptable.\n\nMaybe we should rename functions to match steps: step1 insert credentials, step2 click login, step3 verify success.\n\nLet\'s produce final code.\n\nPotential syntax: TestResultReporter import path \'../../models/test-result-reporter.js\' correct.\n\nMake sure file names: UC1_TC1.functions.js and UC1_TC1.spec.js\n\nOutput format: ### <file name> then code block.\n\nLet\'s produce.'}, 'done': True, 'done_reason': 'stop', 'total_duration': 111329493448, 'load_duration': 4473647435, 'prompt_eval_count': 6199, 'prompt_eval_duration': 1833485000, 'eval_count': 5169, 'eval_duration': 104977088000}
+2026-12-09 04:24:08,979 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/ps "HTTP/1.1 200 OK"
+2026-12-09 04:24:08,979 - test_code_generator.llm_client.ollama_client - INFO - Model muse-glimmer loaded with None% in VRAM (100 = no CPU offload)
+2026-12-09 04:24:09,003 - __main__ - INFO - Generated code for test case UC1_TC1
+2026-12-09 04:24:09,003 - test_code_generator.repair.javascript_code_repair - INFO - Extracting JavaScript code blocks
+2026-12-09 04:24:09,004 - __main__ - INFO - Successfully processed test case UC1_TC1
+2026-12-09 04:24:09,019 - test_code_generator.prompt_builder.prompt_builder - INFO - Test parameters loaded from path: ./input_files/parameters/test_parameters.env
+2026-12-09 04:24:09,019 - test_code_generator.prompt_builder.prompt_builder - INFO - Test reporter loaded from path: ./input_files/reporter_minimal.js
+2026-12-09 04:24:09,019 - test_code_generator.prompt_builder.prompt_builder - INFO - Previous code section loaded from path: ./prompts/general/single/one_shot/previous_code_section.md
+2026-12-09 04:24:09,019 - test_code_generator.prompt_builder.prompt_builder - INFO - Prompt built: 
+ROLE: system
+You are a senior test automation engineer, expert in JavaScript end-to-end testing with Playwright.
+
+You generate only code that runs as it is: no placeholders, no invented selectors, no invented functions. You follow the page object model strictly and you respect every rule of the prompt.
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+export class WarehousePage {
+    constructor(page) {
+        this.page = page;
+        this.statusFilter = page.getByLabel('Status');
+        this.applyButton = page.getByRole('button', { name: 'Apply' });
+        this.rows = page.locator('table tbody tr');
+        this.errorMessage = page.getByRole('alert');
+    }
+
+    async open() {
+        await this.page.goto(process.env.E2E_BASE_URL);
+    }
+
+    async selectStatus(status) {
+        await this.statusFilter.selectOption(status);
+    }
+
+    async applyFilter() {
+        await this.applyButton.click();
+    }
+}
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC99_TC1
+Title: Filter the warehouse rows by status
+Use Case ID: UC99
+Priority: Media
+Type: Positivo
+Preconditions: Nessuna
+Postconditions: L'utente vede solo le righe con lo stato selezionato
+Test Steps:
+  1. Step: L'utente apre la pagina del magazzino
+Expected: La pagina è visualizzata con il filtro di stato
+  2. Step: L'utente seleziona lo stato "open" e applica il filtro
+Expected: Il filtro è impostato su open
+  3. Step: L'utente controlla le righe elencate
+Expected: Almeno una riga è visibile
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+------------------------------------------------------------------
+ROLE: assistant
+### UC99_TC1.functions.js
+```javascript
+import { expect } from '@playwright/test';
+import { WarehousePage } from '../../models/page_object_models/warehouse_page.js';
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+export const openWarehousePage = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const warehousePage = new WarehousePage(page);
+
+    await warehousePage.open();
+    await expect(warehousePage.statusFilter).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC99_TC1_ID1', 'Apre la pagina del magazzino', 'La pagina mostra il filtro di stato', 'Filtro di stato visibile', true, '', executionTime);
+    }
+};
+
+export const filterByStatus = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const warehousePage = new WarehousePage(page);
+
+    await warehousePage.selectStatus('open');
+    await warehousePage.applyFilter();
+    await expect(warehousePage.statusFilter).toHaveValue('open');
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC99_TC1_ID2', 'Seleziona lo stato e applica il filtro', 'Il filtro è impostato su open', 'Filtro impostato su open', true, '', executionTime);
+    }
+};
+
+export const checkRowsAreVisible = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const warehousePage = new WarehousePage(page);
+
+    await expect(warehousePage.rows.first()).toBeVisible({ timeout: 10000 });
+    const rowCount = await warehousePage.rows.count();
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC99_TC1_ID3', 'Controlla le righe elencate', 'Almeno una riga è visibile', `Righe visibili: ${rowCount}`, true, '', executionTime);
+    }
+};
+```
+
+### UC99_TC1.spec.js
+```javascript
+import { test } from '@playwright/test';
+import TestResultReporter from '../../models/test-result-reporter.js';
+import { openWarehousePage, filterByStatus, checkRowsAreVisible } from './UC99_TC1.functions.js';
+
+test("UC99_TC1 - Filter the warehouse rows by status", async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase("UC99_TC1", "Filter the warehouse rows by status");
+
+    await openWarehousePage(page, reporter);
+    await filterByStatus(page, reporter);
+    await checkRowsAreVisible(page, reporter);
+
+    reporter.onTestEnd(test, { status: "passed" });
+});
+```
+
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+File: login_page.js
+import { NavbarPage } from './navbar_page.js';
+
+export class LoginPage {
+  constructor(page) {
+    this.page = page;
+    
+    // Locators
+    this.loginLink = page.getByRole('link', { name: 'Login' });
+    this.emailInput = page.getByLabel('E-mail');
+    this.passwordInput = page.getByLabel('Password', { exact: true });
+    this.loginButton = page.getByRole('button', { name: 'Login' });
+    this.errorNotification = page.locator('.simple-notification .sn-content, .simple-notification, .alert, .invalid-feedback').first();
+    
+    // Selectors
+    this.emailFieldSelector = 'input[name="email"]';
+  }
+
+  // Login flow methods
+  async open() {
+    await this.page.goto(process.env.E2E_BASE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await this.loginLink.waitFor({ state: 'visible', timeout: 15000 });
+  }
+
+  async login(email, password) {
+    await this.open();
+    await this.clickLoginLink();
+    await this.emailInput.waitFor({ state: 'visible', timeout: 15000 });
+    await this.fillEmail(email);
+    await this.fillPassword(password);
+    await this.clickLoginButton();
+  }
+
+  async waitForAuthentication() {
+    await this.page.waitForURL(url => !String(url).includes('idp.smartcityplatform'), { timeout: 60000 });
+    await new NavbarPage(this.page).waitForUserMenu();
+  }
+
+  async clickLoginLink() {
+    if (!(await this.loginLink.isVisible())) {
+      await this.page.goto(process.env.E2E_BASE_URL, { waitUntil: 'domcontentloaded' });
+    }
+    await this.loginLink.click();
+  }
+
+  async isEmailFieldVisible() {
+    return await this.page.isVisible(this.emailFieldSelector);
+  }
+
+  async fillEmail(email) {
+    if (!(await this.emailInput.isVisible().catch(() => false))) {
+      await this.page.goto(process.env.E2E_LOGIN_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    }
+    await this.emailInput.fill(email);
+  }
+
+  async fillPassword(password) {
+    if (!(await this.passwordInput.isVisible().catch(() => false))) {
+      await this.page.goto(process.env.E2E_LOGIN_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    }
+    await this.passwordInput.fill(password);
+  }
+
+  async clickLoginButton() {
+    await this.loginButton.click();
+  }
+
+  async waitForErrorMessage() {
+    await this.errorNotification.waitFor({ state: 'visible', timeout: 10000 });
+  }
+
+  async getErrorMessage() {
+    if (!(await this.errorNotification.count())) {
+      return '';
+    }
+    try {
+      await this.errorNotification.waitFor({ state: 'visible', timeout: 3000 });
+    } catch (error) {
+      return '';
+    }
+    return (await this.errorNotification.innerText()).trim();
+  }
+}
+
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC1_TC2
+Title: Login con credenziali errate
+Use Case ID: UC1
+Priority: Alta
+Type: Negativo
+Preconditions: L’utente non è autenticato
+Postconditions: L’utente visualizza un messaggio di errore
+Test Steps:
+  1. Step: Inserisci credenziali errate nel form di login
+Expected: Il sistema rileva le credenziali come non valide
+  2. Step: Clicca il tasto “Login”
+Expected: L’utente visualizza un messaggio di errore relativo alle credenziali
+  3. Step: Visualizza la possibilità di riprovare l’accesso
+Expected: Il sistema consente all’utente di ripetere il tentativo di login
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+2026-12-09 04:24:09,022 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 04:24:09,035 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: muse-glimmer (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 04:25:41,068 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2026-12-09 04:25:41,068 - test_code_generator.llm_client.ollama_client - INFO - {'model': 'muse-glimmer', 'created_at': '2026-12-09T04:25:41.067757426Z', 'message': {'role': 'assistant', 'content': '### UC1_TC2.functions.js\n```javascript\nimport { expect } from \'@playwright/test\';\nimport { LoginPage } from \'../../models/page_object_models/login_page.js\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\n\nexport const openLoginForm = async function(page, reporter) {\n    const startTime = new Date().getTime();\n    const loginPage = new LoginPage(page);\n    await loginPage.open();\n    await loginPage.clickLoginLink();\n    await expect(loginPage.emailInput).toBeVisible({ timeout: 10000 });\n    const executionTime = (new Date().getTime() - startTime) / 1000;\n    if (reporter) {\n        reporter.addStep(\'UC1_TC2_ID1\', \'Apre il form di login\', \'Form di login visibile\', \'Form di login visibile\', true, \'\', executionTime);\n    }\n};\n\nexport const enterWrongCredentials = async function(page, reporter) {\n    const startTime = new Date().getTime();\n    const loginPage = new LoginPage(page);\n    await loginPage.fillEmail(\'wrong@example.com\');\n    await loginPage.fillPassword(\'wrongpassword\');\n    await expect(loginPage.emailInput).toHaveValue(\'wrong@example.com\', { timeout: 10000 });\n    await expect(loginPage.passwordInput).toHaveValue(\'wrongpassword\', { timeout: 10000 });\n    const executionTime = (new Date().getTime() - startTime) / 1000;\n    if (reporter) {\n        reporter.addStep(\'UC1_TC2_ID2\', \'Inserisci credenziali errate nel form di login\', \'Il sistema rileva le credenziali come non valide\', \'Credenziali errate inserite\', true, \'\', executionTime);\n    }\n};\n\nexport const submitLoginAndCheckError = async function(page, reporter) {\n    const startTime = new Date().getTime();\n    const loginPage = new LoginPage(page);\n    await loginPage.clickLoginButton();\n    await loginPage.waitForErrorMessage();\n    await expect(loginPage.errorNotification).toBeVisible({ timeout: 10000 });\n    const errorMsg = await loginPage.getErrorMessage();\n    const executionTime = (new Date().getTime() - startTime) / 1000;\n    if (reporter) {\n        reporter.addStep(\'UC1_TC2_ID3\', \'Clicca il tasto Login\', "L\'utente visualizza un messaggio di errore relativo alle credenziali", `Messaggio errore visualizzato: ${errorMsg}`, true, \'\', executionTime);\n    }\n};\n\nexport const verifyRetryPossible = async function(page, reporter) {\n    const startTime = new Date().getTime();\n    const loginPage = new LoginPage(page);\n    await expect(loginPage.emailInput).toBeVisible({ timeout: 10000 });\n    await expect(loginPage.passwordInput).toBeVisible({ timeout: 10000 });\n    await expect(loginPage.loginButton).toBeVisible({ timeout: 10000 });\n    const executionTime = (new Date().getTime() - startTime) / 1000;\n    if (reporter) {\n        reporter.addStep(\'UC1_TC2_ID4\', \'Visualizza la possibilità di riprovare l’accesso\', \'Il sistema consente all’utente di ripetere il tentativo di login\', \'Form di login ancora visibile per nuovo tentativo\', true, \'\', executionTime);\n    }\n};\n```\n\n### UC1_TC2.spec.js\n```javascript\nimport { test } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { openLoginForm, enterWrongCredentials, submitLoginAndCheckError, verifyRetryPossible } from \'./UC1_TC2.functions.js\';\n\ntest("UC1_TC2 - Login con credenziali errate", async ({ page, browserName }) => {\n    const reporter = new TestResultReporter();\n    reporter.setBrowserName(browserName);\n    reporter.setTestCase("UC1_TC2", "Login con credenziali errate");\n\n    await openLoginForm(page, reporter);\n    await enterWrongCredentials(page, reporter);\n    await submitLoginAndCheckError(page, reporter);\n    await verifyRetryPossible(page, reporter);\n\n    reporter.onTestEnd(test, { status: "passed" });\n});\n```', 'thinking': '# Task\n\nGenerate complete runnable Playwright test in JavaScript for test case provided.\n\nPage object models: only login_page.js given.\n\nParameters: E2E_BASE_URL, E2E_LOGIN_URL, E2E_HOME_URL, E2E_DASHBOARD_URL, E2E_CTS_URL, EMAIL, PASSWORD, E2E_SAVE_URL\n\nExisting code none.\n\nInstructions: test starts from precondition. Precondition: L’utente non è autenticato. So we need to ensure user not authenticated. Probably just open base url? Could open login page. No login needed. Precondition is user not authenticated. So first step should ensure not logged in? Could just open base url.\n\nTest steps:\n1. Inserisci credenziali errate nel form di login\nExpected: Il sistema rileva le credenziali come non valide\n2. Clicca il tasto “Login”\nExpected: L’utente visualizza un messaggio di errore relativo alle credenziali\n3. Visualizza la possibilità di riprovare l’accesso\nExpected: Il sistema consente all’utente di ripetere il tentativo di login\n\nWe need to use login page object model. Use loginPage.login? That uses correct credentials from env. But we need wrong credentials. The login page model has fillEmail, fillPassword, clickLoginButton, clickLoginLink, open, waitForErrorMessage, getErrorMessage.\n\nWe cannot use page.locator etc. Must use page object model.\n\nWe need to insert wrong credentials. We can use process.env.EMAIL and PASSWORD? But those are correct. Need wrong credentials. Test case says insert wrong credentials. We can use a hardcoded wrong value? Instruction: Use values of test case verbatim. If value missing, take first valid option exposed by page object model: never invent a value, an index or a date. Hmm.\n\nWe need wrong credentials. Could use EMAIL but with something else? Could use \'wrong@example.com\' and \'wrongpassword\'. Is that inventing? Probably acceptable as test data. The instruction says use values verbatim. Test case doesn\'t specify which wrong credentials. So we can invent? It says never invent a value, an index or a date. Hmm conflict.\n\nAlternative: use process.env.EMAIL and process.env.PASSWORD but maybe they are wrong? No.\n\nMaybe we can use empty string? Could be considered inventing.\n\nMaybe we can use the login page model to fill email and password with process.env.EMAIL and process.env.PASSWORD but then change? Hmm.\n\nInstruction 12: Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.\n\nSo we have no value for wrong credentials. Could we use the page object model to get first valid option? No.\n\nAlternative interpretation: we can just fill with process.env.EMAIL and process.env.PASSWORD but the test expects error? No.\n\nMaybe the test expects we use wrong credentials, but we can use any wrong credentials, maybe we can use EMAIL with a suffix? That is inventing.\n\nMaybe we can use the login page\'s method login(email,password) but pass wrong values. Could we use process.env.EMAIL and process.env.PASSWORD but the system might still detect invalid? No.\n\nPossibly the test case expects we just attempt login with credentials that are wrong, but we can use the environment variables but they are correct. Hmm.\n\nMaybe the precondition is user not authenticated, so we just open login page, then fill email with process.env.EMAIL and password with something wrong like \'wrong\'. That is inventing password.\n\nAlternative: Use the login page model to fill email with process.env.EMAIL and password with process.env.PASSWORD but then we expect error? That would be false.\n\nMaybe the test case is negative, so we need to provide wrong credentials. Could use EMAIL=\'invalid@example.com\' hardcoded. Might be acceptable as test data not invented? The instruction says never invent a value. Hmm.\n\nMaybe we can use the login page\'s fillEmail and fillPassword with empty strings? That\'s a value.\n\nCould be that the test expects we just click login without filling? No.\n\nLet\'s read instructions again: Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.\n\nThe test case does not specify which wrong credentials. So value missing. First valid option exposed by page object model? The page object model exposes emailInput and passwordInput but no options.\n\nMaybe we can just use process.env.EMAIL and process.env.PASSWORD but the test is negative, so maybe the environment has wrong credentials? Could be.\n\nAlternative approach: Use loginPage.open() then clickLoginLink, then fillEmail with process.env.EMAIL and fillPassword with process.env.PASSWORD but then we expect error? No.\n\nMaybe the test case expects we insert wrong credentials, but we can use the same credentials but the system will detect as invalid? No.\n\nPossibly the instruction about not inventing values applies to selectors etc. Might be okay to use a dummy wrong email like \'invalid@test.com\'. Many Playwright examples do that.\n\nI think we can use a hardcoded wrong email \'wrong@example.com\' and wrong password \'wrongpassword\'. That is inventing but maybe acceptable.\n\nAnother interpretation: The step "Inserisci credenziali errate nel form di login" Expected: Il sistema rileva le credenziali come non valide. We can just fill with empty strings? That would be invalid.\n\nMaybe we can use process.env.EMAIL and process.env.PASSWORD but we can modify password to be \'invalid\'. That\'s inventing.\n\nGiven constraints, I\'ll assume we can use a fixed wrong credential like \'invalid@example.com\' and \'invalidPassword\'. Might pass.\n\nWe need to ensure reporter.addStep wrapped in if (reporter).\n\nFunctions file must export functions. Spec calls them in order.\n\nFirst function must call precondition. Precondition is user not authenticated. So first function should open login page? Could be open base url and ensure not authenticated. Could just call loginPage.open().\n\nWe need to import LoginPage from \'../../models/page_object_models/login_page.js\'.\n\nAlso import TestResultReporter.\n\nWe need test and expect from \'@playwright/test\'.\n\nFunctions:\n\nexport const ensureNotAuthenticated = async function(page, reporter) { ... }? The first function of spec must call precondition before any other step. Could be a function that opens login page.\n\nStep 1: Insert wrong credentials. Step 2: Click login. Step 3: Visualize possibility to retry.\n\nWe can combine step1 and step2? The test steps are separate. Step1: insert credentials. Expected system detects invalid. Step2: click login. Expected error message visible. Step3: visualize possibility to retry. Expected system allows retry.\n\nWe can have three functions.\n\nFunction 1: open login page and ensure not authenticated. Could be precondition.\n\nBut instruction: first function of spec must call precondition (parent function or login) before any other step. Precondition is user not authenticated. So we need a function that ensures user not authenticated. Could just open base URL.\n\nMaybe we can have a function openLoginPage that opens page and clicks login link.\n\nThen function fillWrongCredentials.\n\nThen function submitLoginAndCheckError.\n\nThen function verifyRetryPossible.\n\nBut test case has 3 steps. Could map to 3 functions.\n\nLet\'s design:\n\nexport const openLoginForm = async (page, reporter) => {\n  const start = ...\n  const loginPage = new LoginPage(page);\n  await loginPage.open();\n  await loginPage.clickLoginLink();\n  await expect(loginPage.emailInput).toBeVisible({ timeout: 10000 });\n  ...\n}\n\nexport const enterWrongCredentials = async (page, reporter) => {\n  const loginPage = new LoginPage(page);\n  await loginPage.fillEmail(\'wrong@example.com\');\n  await loginPage.fillPassword(\'wrongpassword\');\n  // assertion? Expected system detects credentials as invalid. Maybe we can\'t assert until click.\n  // Could assert email field has value.\n  await expect(loginPage.emailInput).toHaveValue(\'wrong@example.com\', { timeout: 10000 });\n  ...\n}\n\nexport const submitLoginAndCheckError = async (page, reporter) => {\n  const loginPage = new LoginPage(page);\n  await loginPage.clickLoginButton();\n  await loginPage.waitForErrorMessage();\n  const errorMsg = await loginPage.getErrorMessage();\n  await expect(loginPage.errorNotification).toBeVisible({ timeout: 10000 });\n  ...\n}\n\nexport const verifyRetryPossible = async (page, reporter) => {\n  const loginPage = new LoginPage(page);\n  await expect(loginPage.emailInput).toBeVisible({ timeout: 10000 });\n  await expect(loginPage.passwordInput).toBeVisible({ timeout: 10000 });\n  await expect(loginPage.loginButton).toBeVisible({ timeout: 10000 });\n  ...\n}\n\nBut spec must call functions in order. Could combine submit and error check.\n\nThe test case steps:\n1. Insert wrong credentials\n2. Click login\n3. Visualize possibility to retry\n\nWe could have 3 functions matching steps.\n\nStep1: insert credentials. We can fill email and password.\n\nStep2: click login and check error message visible.\n\nStep3: verify retry possible (fields visible).\n\nPrecondition: user not authenticated. Could be done in first function before filling.\n\nMaybe first function is openLoginForm which also ensures not authenticated.\n\nThe first function of spec must call precondition before any other step. So first function should be openLoginForm.\n\nLet\'s implement.\n\nNeed to import LoginPage.\n\nAlso need NavbarPage? Not needed.\n\nReporter.addStep with observed value.\n\nWe need to pass true only after assertion verified.\n\nImplementation details:\n\nIn functions file, import expect.\n\nUse new Date().getTime() for timing.\n\nReporter.addStep signature? Not defined. Probably reporter.addStep(id, title, expected, actual, passed, error, executionTime). We\'ll follow pattern.\n\nWe need to ensure every function that accepts reporter wraps reporter.addStep in if (reporter).\n\nNo parent imports.\n\nNo test() in functions file.\n\nSpec file: import test, TestResultReporter, functions.\n\nCreate reporter, setBrowserName, setTestCase, call functions in order, reporter.onTestEnd.\n\nMake sure first function performs precondition.\n\nPotential issue: loginPage.open() goes to E2E_BASE_URL and waits for login link visible. Then clickLoginLink. That should open login form.\n\nWe need to ensure we don\'t use page.locator etc. Use only page object methods.\n\nWe used loginPage.emailInput etc for expect. That\'s allowed? Expect(locator).toBeVisible is allowed. Locator is from page object model. That\'s okay.\n\nWe must not call page.locator directly. Using loginPage.emailInput is fine.\n\nWe must not call page.getBy... directly.\n\nWe used loginPage.fillEmail etc.\n\nWe need to ensure we don\'t call page.goto directly. loginPage.open uses goto.\n\nOkay.\n\nPotential issue: loginPage.login method does open and click etc. But we are doing manually.\n\nStep 2 expected error message relative to credentials. We need to assert error notification visible. Use expect(loginPage.errorNotification).toBeVisible({ timeout: 10000 }).\n\nAlso get error message.\n\nStep 3: verify possibility to retry. Could assert emailInput visible again.\n\nMake sure assertions use timeout 10000.\n\nNo expect(page).toHaveURL(function). Not used.\n\nNo login waitForAuthentication.\n\nPrecondition user not authenticated: we just open page.\n\nPotential issue: The login page model has method open which goes to base URL. That\'s fine.\n\nWe must ensure we don\'t import name and declare again.\n\nFile names: UC1_TC2.functions.js and UC1_TC2.spec.js\n\nLet\'s produce code.\n\nPotential improvements: Use process.env.EMAIL? Could use wrong email as process.env.EMAIL + \'invalid\'? That\'s inventing.\n\nMaybe we can use empty string for email and password. That\'s a value we invent? Empty string is a value.\n\nMaybe better to use \'invalid@example.com\' and \'invalidPassword\'.\n\nI\'ll go with that.\n\nMake sure reporter.addStep passes observed value, not expected copy. For step1, observed could be \'Email filled: wrong@example.com\'. For step2, observed error message.\n\nLet\'s implement.\n\nEdge: loginPage.waitForErrorMessage uses errorNotification.waitFor. Good.\n\nWe need to ensure after click login, we wait for error.\n\nImplementation details for functions:\n\nexport const openLoginForm = async function(page, reporter) {\n  const startTime = new Date().getTime();\n  const loginPage = new LoginPage(page);\n  await loginPage.open();\n  await loginPage.clickLoginLink();\n  await expect(loginPage.emailInput).toBeVisible({ timeout: 10000 });\n  const executionTime = (new Date().getTime() - startTime)/1000;\n  if (reporter) {\n    reporter.addStep(\'UC1_TC2_ID1\', \'Apre il form di login\', \'Form di login visibile\', \'Form di login visibile\', true, \'\', executionTime);\n  }\n};\n\nexport const enterWrongCredentials = async function(page, reporter) {\n  const startTime = new Date().getTime();\n  const loginPage = new LoginPage(page);\n  await loginPage.fillEmail(\'wrong@example.com\');\n  await loginPage.fillPassword(\'wrongpassword\');\n  await expect(loginPage.emailInput).toHaveValue(\'wrong@example.com\', { timeout: 10000 });\n  await expect(loginPage.passwordInput).toHaveValue(\'wrongpassword\', { timeout: 10000 });\n  const executionTime = ...\n  if (reporter) { reporter.addStep(...) }\n};\n\nexport const submitLoginAndCheckError = async function(page, reporter) {\n  const startTime = ...\n  const loginPage = new LoginPage(page);\n  await loginPage.clickLoginButton();\n  await loginPage.waitForErrorMessage();\n  await expect(loginPage.errorNotification).toBeVisible({ timeout: 10000 });\n  const errorMsg = await loginPage.getErrorMessage();\n  const executionTime...\n  if (reporter) { reporter.addStep(\'UC1_TC2_ID2\', \'Clicca login con credenziali errate\', \'Messaggio di errore visibile\', `Messaggio errore: ${errorMsg}`, true, \'\', executionTime); }\n};\n\nexport const verifyRetryPossible = async function(page, reporter) {\n  const startTime...\n  const loginPage = new LoginPage(page);\n  await expect(loginPage.emailInput).toBeVisible({ timeout: 10000 });\n  await expect(loginPage.passwordInput).toBeVisible({ timeout: 10000 });\n  await expect(loginPage.loginButton).toBeVisible({ timeout: 10000 });\n  const executionTime...\n  if (reporter) { reporter.addStep(\'UC1_TC2_ID3\', \'Verifica possibilità di riprovare\', \'Form di login ancora visibile\', \'Form di login visibile per nuovo tentativo\', true, \'\', executionTime); }\n};\n\nSpec calls openLoginForm, enterWrongCredentials, submitLoginAndCheckError, verifyRetryPossible.\n\nBut test case has 3 steps. Might be okay to have 4 functions. Could combine open and enter? Precondition must be executed. Could have openLoginForm as precondition, then enterWrongCredentials as step1, submitLoginAndCheckError as step2, verifyRetryPossible as step3.\n\nThat\'s fine.\n\nMake sure first function performs precondition. Yes.\n\nPotential issue: loginPage.open() already opens base URL. Then clickLoginLink opens login page. Good.\n\nWe must ensure we don\'t use page.locator. We used expect on loginPage.emailInput etc. That\'s fine.\n\nWe must import TestResultReporter from \'../../models/test-result-reporter.js\'.\n\nImport LoginPage from \'../../models/page_object_models/login_page.js\'.\n\nImport expect from \'@playwright/test\'.\n\nMake sure functions file does not contain test().\n\nSpec file imports functions.\n\nMake sure spec creates reporter, sets browserName, setTestCase, calls functions, reporter.onTestEnd.\n\nLet\'s produce final output.\n\nPotential nuance: The login page model has method login which does open, clickLoginLink, fillEmail, fillPassword, clickLoginButton. We are doing manually. That\'s okay.\n\nWe must ensure we don\'t call reporter.addStep unconditionally. Wrapped in if (reporter).\n\nAll good.\n\nOne more nuance: The instruction says "The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened." Our first function opens page.\n\nAlso "A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly." Precondition is user not authenticated, not login. So fine.\n\nMaybe we should ensure user not authenticated by checking navbar? Not needed.\n\nPotential issue: After clicking login with wrong credentials, the page might navigate away? Might stay on login page. Error notification visible.\n\nWe assert errorNotification visible.\n\nAll good.\n\nLet\'s output.\n\n'}, 'done': True, 'done_reason': 'stop', 'total_duration': 92007964503, 'load_duration': 2247346, 'prompt_eval_count': 6202, 'prompt_eval_duration': 1812724000, 'eval_count': 4434, 'eval_duration': 89974142000}
+2026-12-09 04:25:41,068 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/ps "HTTP/1.1 200 OK"
+2026-12-09 04:25:41,069 - test_code_generator.llm_client.ollama_client - INFO - Model muse-glimmer loaded with None% in VRAM (100 = no CPU offload)
+2026-12-09 04:25:41,093 - __main__ - INFO - Generated code for test case UC1_TC2
+2026-12-09 04:25:41,093 - test_code_generator.repair.javascript_code_repair - INFO - Extracting JavaScript code blocks
+2026-12-09 04:25:41,094 - __main__ - INFO - Successfully processed test case UC1_TC2
+2026-12-09 04:25:41,098 - __main__ - INFO - Completed processing use case: UC1
+2026-12-09 04:25:41,098 - __main__ - INFO - Orchestrator execution completed
+2026-12-09 04:25:41,102 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 04:25:41,117 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: muse-glimmer (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 04:25:41,119 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/generate "HTTP/1.1 200 OK"
+2026-12-09 04:25:41,119 - test_code_generator.llm_client.ollama_client - INFO - Model muse-glimmer released

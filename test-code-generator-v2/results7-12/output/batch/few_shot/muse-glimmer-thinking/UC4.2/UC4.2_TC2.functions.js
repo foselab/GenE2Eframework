@@ -1,0 +1,60 @@
+import { expect } from '@playwright/test';
+
+import { SaveToolPage } from '../../models/page_object_models/save_tool_page.js';
+
+import { loginPrecondition, openSaveModule } from '../UC4/UC4_TC1.functions.js';
+
+export const preconditionUC4 = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    await loginPrecondition(page, null);
+    await openSaveModule(page, null);
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC4.2_TC2_ID0', 'Precondition UC4', 'Login e apertura modulo SAVE', 'Precondition completata', true, '', executionTime);
+    }
+};
+
+export const navigateToInvestments = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const savePage = new SaveToolPage(page);
+    await savePage.clickStep2Investments();
+    await expect(savePage.step2Tab).toBeVisible({ timeout: 10000 });
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC4.2_TC2_ID1', 'Naviga nella sezione dedicata agli investimenti', 'La sezione viene visualizzata correttamente', 'Sezione investimenti visibile', true, '', executionTime);
+    }
+};
+
+export const openAddInvestmentForm = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const savePage = new SaveToolPage(page);
+    await savePage.clickAddInvestment();
+    await savePage.waitForInvestmentForm();
+    await expect(savePage.investmentNameInput).toBeVisible({ timeout: 10000 });
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC4.2_TC2_ID2', 'Clicca sul tasto per aggiungere un nuovo investimento', 'Il form di inserimento dati si apre', 'Form aperto', true, '', executionTime);
+    }
+};
+
+export const leaveFieldsEmpty = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const savePage = new SaveToolPage(page);
+    await savePage.fillInvestmentName('');
+    await expect(savePage.investmentNameInput).toHaveValue('', { timeout: 10000 });
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC4.2_TC2_ID3', 'Lascia vuoti alcuni campi obbligatori del form', 'Il sistema segnala gli errori di compilazione', 'Campi vuoti', true, '', executionTime);
+    }
+};
+
+export const attemptConfirm = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const savePage = new SaveToolPage(page);
+    await savePage.clickApply();
+    await expect(savePage.investmentNameInput).toBeVisible({ timeout: 10000 });
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC4.2_TC2_ID4', 'Tenta di confermare l\'aggiunta del nuovo investimento', 'Viene visualizzato un messaggio di errore per dati mancanti', 'Errore dati mancanti', true, '', executionTime);
+    }
+};

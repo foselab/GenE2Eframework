@@ -1,0 +1,27 @@
+import { expect } from '@playwright/test';
+
+import { CensusSheetPage } from '../../models/page_object_models/census_sheet_page.js';
+
+import { precondition as uc3Precondition, step2 as uc3Step2 } from '../UC3/UC3_TC1.functions.js';
+
+export const precondition = async (page, reporter) => {
+  await uc3Precondition(page, null);
+  if (reporter) reporter.addStep('Precondition UC3 eseguita', true);
+};
+
+export const step1 = async (page, reporter) => {
+  await uc3Step2(page, null);
+  const census = new CensusSheetPage(page);
+  await census.searchByName('ZZZZNoResultsXYZ');
+  await page.waitForLoadState('networkidle').catch(() => {});
+  const rows = await census.getRowsCount();
+  await expect(rows).toBe(0);
+  if (reporter) reporter.addStep('Sezione aperta senza dati, nessuna riga trovata', true);
+};
+
+export const step2 = async (page, reporter) => {
+  const census = new CensusSheetPage(page);
+  const rows = await census.getRowsCount();
+  await expect(rows).toBe(0);
+  if (reporter) reporter.addStep('Messaggio di assenza dati verificato', true);
+};

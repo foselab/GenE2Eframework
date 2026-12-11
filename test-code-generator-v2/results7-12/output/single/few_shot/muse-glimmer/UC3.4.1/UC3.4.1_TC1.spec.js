@@ -1,0 +1,21 @@
+import { test } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { verifyCensusListVisible, clickActionsPalette } from '../UC3.4/UC3.4_TC1.functions.js';
+
+import { selectDownloadOperation, waitForDownloadComplete } from './UC3.4.1_TC1.functions.js';
+
+test("UC3.4.1_TC1 - Download scheda censimento con successo", async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase("UC3.4.1_TC1", "Download scheda censimento con successo");
+
+    await verifyCensusListVisible(page, null);
+    await clickActionsPalette(page, null);
+
+    await selectDownloadOperation(page, reporter);
+    await waitForDownloadComplete(page, reporter);
+
+    reporter.onTestEnd(test, { status: "passed" });
+});

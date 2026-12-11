@@ -1,0 +1,38 @@
+import { expect } from '@playwright/test';
+
+import { SaveToolPage } from '../../models/page_object_models/save_tool_page.js';
+
+import { fillCredentials, clickLoginButton, verifySuccess } from '../UC1/UC1_TC1.functions.js';
+
+export const login = async function (page, reporter) {
+    const startTime = new Date().getTime();
+    await fillCredentials(page, null);
+    await clickLoginButton(page, null);
+    await verifySuccess(page, null);
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC4_TC2_ID0', 'Accedi al sistema', 'Autenticazione completata', 'Login eseguito con successo', true, '', executionTime);
+    }
+};
+
+export const attemptAccessWithoutPermission = async function (page, reporter) {
+    const startTime = new Date().getTime();
+    const saveToolPage = new SaveToolPage(page);
+    await saveToolPage.gotoPage();
+    await expect(saveToolPage.step2Tab).not.toBeVisible({ timeout: 10000 });
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC4_TC2_ID1', 'Tenta di accedere alla sezione SAVE senza permessi', 'Il sistema blocca l\'accesso', 'Tab Step 2 non visibile, accesso negato', true, '', executionTime);
+    }
+};
+
+export const verifyErrorMessage = async function (page, reporter) {
+    const startTime = new Date().getTime();
+    const saveToolPage = new SaveToolPage(page);
+    await expect(saveToolPage.addInvestmentButton).not.toBeVisible({ timeout: 10000 });
+    await expect(saveToolPage.applyButton).not.toBeVisible({ timeout: 10000 });
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC4_TC2_ID2', 'Verifica il messaggio di errore', 'Messaggio di mancanza di autorizzazione', 'Elementi SAVE non accessibili, autorizzazione negata', true, '', executionTime);
+    }
+};

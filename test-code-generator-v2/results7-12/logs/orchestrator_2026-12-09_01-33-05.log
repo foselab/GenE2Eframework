@@ -1,0 +1,264 @@
+2026-12-09 01:33:05,486 - __main__ - INFO - Orchestrator initialized
+2026-12-09 01:33:05,487 - __main__ - INFO - Starting orchestrator - use_case: UC4, test_cases: ['UC4_TC1'], model: qwen3.8:27b, config: zero_shot, processing_type: single
+2026-12-09 01:33:05,487 - __main__ - INFO - Loaded dependency graph from ./input_files/include_graph/include_graph.json
+2026-12-09 01:33:05,487 - __main__ - INFO - Loaded page object models from ./input_files/pom
+2026-12-09 01:33:05,487 - __main__ - INFO - Processing use case: UC4 (type: single)
+2026-12-09 01:33:05,487 - __main__ - INFO - Found 1 dependencies for use case UC4
+2026-12-09 01:33:05,487 - __main__ - INFO - Base test case ID already defined for dependency UC1: UC1_TC1
+2026-12-09 01:33:05,487 - __main__ - INFO - Read functions code for UC1 - UC1_TC1
+2026-12-09 01:33:05,487 - __main__ - INFO - Read spec code for UC1 - UC1_TC1
+2026-12-09 01:33:05,487 - test_code_generator.prompt_builder.prompt_builder - INFO - Test parameters loaded from path: ./input_files/parameters/test_parameters.env
+2026-12-09 01:33:05,487 - test_code_generator.prompt_builder.prompt_builder - INFO - Test reporter loaded from path: ./input_files/reporter_minimal.js
+2026-12-09 01:33:05,487 - test_code_generator.prompt_builder.prompt_builder - INFO - Previous code section loaded from path: ./prompts/general/single/zero_shot/previous_code_section.md
+2026-12-09 01:33:05,487 - test_code_generator.prompt_builder.prompt_builder - INFO - Prompt built: 
+ROLE: system
+You are a senior test automation engineer, expert in JavaScript end-to-end testing with Playwright.
+
+You generate only code that runs as it is: no placeholders, no invented selectors, no invented functions. You follow the page object model strictly and you respect every rule of the prompt.
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+File: save_tool_page.js
+export class SaveToolPage {
+  constructor(page) {
+    this.page = page;
+
+    // Locators
+    this.step2Tab = page.getByText('Step 2 - Investimenti', { exact: false }).first();
+    this.addInvestmentButton = page.getByRole('button', { name: 'Aggiungi Investimento' });
+    this.investmentNameInput = page.locator('input[name="label_investment"]');
+    this.applyButton = page.getByRole('button', { name: 'Applica' });
+    this.backButton = page.getByRole('button', { name: 'Torna' });
+  }
+
+  async open() {
+    await this.gotoPage();
+    await this.step2Tab.waitFor({ state: 'visible', timeout: 20000 });
+  }
+
+  async gotoPage() {
+    await this.page.goto(process.env.E2E_SAVE_URL);
+  }
+
+  async clickStep2Investments() {
+    await this.step2Tab.click();
+  }
+
+  async clickAddInvestment() {
+    await this.addInvestmentButton.click();
+  }
+
+  async waitForInvestmentForm() {
+    await this.investmentNameInput.waitFor({ state: 'visible' });
+  }
+
+  async fillInvestmentName(name) {
+    await this.investmentNameInput.fill(name);
+  }
+
+  // Il form apre con valori validi per tutti i campi numerici, serve solo il nome.
+  async fillValidInvestment(name) {
+    await this.waitForInvestmentForm();
+    await this.fillInvestmentName(name);
+  }
+
+  async clickApply() {
+    await this.applyButton.click();
+  }
+
+  async clickBack() {
+    await this.backButton.click();
+  }
+
+  async isInvestmentVisible(name) {
+    return await this.page.getByText(name, { exact: false }).first().isVisible();
+  }
+}
+
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+When the test case has a step, a precondition or a postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown as '// File: <use case>/<file name>' and lives in the folder of its use case: import it as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js'. Import only names that are exported there, and never import a file without calling it. The functions below are the available parent functions. If no shown function performs authentication, use the login page object model before the step. Never copy a placeholder or a comment-only function.
+
+```javascript
+// File: UC1/UC1_TC1.functions.js
+import { expect } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { LoginPage } from '../../models/page_object_models/login_page.js';
+
+export const precondition_notAuthenticated = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.open();
+  await expect(loginPage.loginLink).toBeVisible({ timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('Precondition verificata: utente non autenticato, link Login visibile', true);
+  }
+};
+
+export const step1_enterCredentials = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.clickLoginLink();
+  await loginPage.fillEmail(process.env.EMAIL);
+  await loginPage.fillPassword(process.env.PASSWORD);
+  await expect(loginPage.emailInput).toHaveValue(process.env.EMAIL, { timeout: 10000 });
+  await expect(loginPage.passwordInput).toHaveValue(process.env.PASSWORD, { timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('Credenziali corrette inserite nel form di login', true);
+  }
+};
+
+export const step2_clickLogin = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.clickLoginButton();
+  await loginPage.waitForAuthentication();
+  if (reporter) {
+    reporter.addStep('Tasto Login cliccato, autenticazione completata con successo', true);
+  }
+};
+
+export const step3_verifySuccess = async (page, reporter) => {
+  await expect(page).not.toHaveURL(/idp\.smartcityplatform/, { timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('Autenticazione confermata: l\'utente non è più sulla pagina IDP', true);
+  }
+};
+// File: UC1/UC1_TC1.spec.js
+import { test } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import {
+  precondition_notAuthenticated,
+  step1_enterCredentials,
+  step2_clickLogin,
+  step3_verifySuccess
+} from './UC1_TC1.functions.js';
+
+test.describe('UC1_TC1 - Login con credenziali valide', () => {
+  test('Login con credenziali valide', async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase('UC1_TC1', 'Login con credenziali valide');
+
+    await precondition_notAuthenticated(page, reporter);
+    await step1_enterCredentials(page, reporter);
+    await step2_clickLogin(page, reporter);
+    await step3_verifySuccess(page, reporter);
+
+    reporter.onTestEnd(test, { status: 'passed' });
+  });
+});
+```
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC4_TC1
+Title: Apertura modulo SAVE con successo
+Use Case ID: UC4
+Priority: Alta
+Type: Positivo
+Preconditions: UC1
+Postconditions: L’interfaccia del modulo SAVE si apre correttamente
+Test Steps:
+  1. Step: Accedi alla sezione relativa al modulo SAVE tramite il menù laterale di sinistra
+Expected: La sezione del modulo SAVE viene visualizzata
+  2. Step: Verifica la presenza di tutti gli elementi dell’interfaccia
+Expected: Tutti gli elementi sono presenti e visibili
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+2026-12-09 01:33:05,492 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 01:33:05,505 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: qwen3.8:27b (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 01:33:35,079 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2026-12-09 01:33:35,079 - test_code_generator.llm_client.ollama_client - INFO - {'model': 'qwen3.8:27b', 'created_at': '2026-12-09T01:33:35.07901125Z', 'message': {'role': 'assistant', 'content': '### UC4_TC1.functions.js\n```javascript\nimport { expect } from \'@playwright/test\';\n\nimport { SaveToolPage } from \'../../models/page_object_models/save_tool_page.js\';\n\nexport const step1_navigateToSave = async (page, reporter) => {\n  const saveToolPage = new SaveToolPage(page);\n  await saveToolPage.open();\n  await expect(saveToolPage.step2Tab).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'Sezione SAVE visualizzata: tab "Step 2 - Investimenti" visibile\', true);\n  }\n};\n\nexport const step2_verifyElements = async (page, reporter) => {\n  const saveToolPage = new SaveToolPage(page);\n  await expect(saveToolPage.step2Tab).toBeVisible({ timeout: 10000 });\n  await expect(saveToolPage.addInvestmentButton).toBeVisible({ timeout: 10000 });\n  await expect(saveToolPage.applyButton).toBeVisible({ timeout: 10000 });\n  await expect(saveToolPage.backButton).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'Tutti gli elementi dell\\\'interfaccia SAVE sono presenti e visibili: tab Step 2, Aggiungi Investimento, Applica, Torna\', true);\n  }\n};\n```\n\n### UC4_TC1.spec.js\n```javascript\nimport { test } from \'@playwright/test\';\n\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\n\nimport {\n  precondition_notAuthenticated,\n  step1_enterCredentials,\n  step2_clickLogin,\n  step3_verifySuccess\n} from \'../UC1/UC1_TC1.functions.js\';\n\nimport {\n  step1_navigateToSave,\n  step2_verifyElements\n} from \'./UC4_TC1.functions.js\';\n\ntest.describe(\'UC4_TC1 - Apertura modulo SAVE con successo\', () => {\n  test(\'Apertura modulo SAVE con successo\', async ({ page, browserName }) => {\n    const reporter = new TestResultReporter();\n    reporter.setBrowserName(browserName);\n    reporter.setTestCase(\'UC4_TC1\', \'Apertura modulo SAVE con successo\');\n\n    await precondition_notAuthenticated(page, null);\n    await step1_enterCredentials(page, null);\n    await step2_clickLogin(page, null);\n    await step3_verifySuccess(page, null);\n\n    await step1_navigateToSave(page, reporter);\n    await step2_verifyElements(page, reporter);\n\n    reporter.onTestEnd(test, { status: \'passed\' });\n  });\n});\n```', 'thinking': 'Let me analyze the test case UC4_TC1:\n\n- Title: Apertura modulo SAVE con successo\n- Preconditions: UC1 (login with valid credentials)\n- Postconditions: L\'interfaccia del modulo SAVE si apre correttamente\n- Steps:\n  1. Accedi alla sezione relativa al modulo SAVE tramite il menù laterale di sinistra → Expected: La sezione del modulo SAVE viene visualizzata\n  2. Verifica la presenza di tutti gli elementi dell\'interfaccia → Expected: Tutti gli elementi sono presenti e visibili\n\nNow let me look at what I have:\n\n**Page Object Model - SaveToolPage:**\n- `open()` - navigates to E2E_SAVE_URL and waits for step2Tab to be visible\n- `gotoPage()` - navigates to E2E_SAVE_URL\n- `clickStep2Investments()` - clicks step2Tab\n- `clickAddInvestment()` - clicks addInvestmentButton\n- `waitForInvestmentForm()` - waits for investmentNameInput\n- `fillInvestmentName(name)` - fills investment name\n- `fillValidInvestment(name)` - waits for form and fills name\n- `clickApply()` - clicks apply\n- `clickBack()` - clicks back\n- `isInvestmentVisible(name)` - checks if investment is visible\n\n**Existing code - UC1_TC1.functions.js:**\n- `precondition_notAuthenticated` - opens login page, checks login link visible\n- `step1_enterCredentials` - fills email and password\n- `step2_clickLogin` - clicks login button, waits for authentication\n- `step3_verifySuccess` - verifies not on IDP page\n\n**Precondition UC1:** This means I need to authenticate. The existing UC1 functions handle login. I should import and call them.\n\nLooking at the instructions:\n- "When the precondition names a use case, reuse the functions shown in the existing code"\n- "import them from the parent use case folder as \'../UC<Y>/UC<Y>_TC<Z>.functions.js\'"\n- "call them with null as the second argument"\n\nSo I need to import from \'../UC1/UC1_TC1.functions.js\' and call the login steps.\n\nWait, but the instructions say: "If the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication()."\n\nBut also: "When the precondition names a use case, reuse the functions shown in the existing code"\n\nThe precondition is "UC1" which is the login use case. The existing code shows UC1_TC1.functions.js with the login steps. So I should reuse those functions.\n\nLet me re-read: "If no shown function performs authentication, use the login page object model before the step."\n\nThe shown functions DO perform authentication (step1_enterCredentials, step2_clickLogin, step3_verifySuccess). So I should use them.\n\nNow for the test steps:\n1. "Accedi alla sezione relativa al modulo SAVE tramite il menù laterale di sinistra" - This means navigating to the SAVE section. The SaveToolPage has `open()` which navigates to E2E_SAVE_URL. But the step says "tramite il menù laterale di sinistra" (through the left sidebar menu). However, the page object model doesn\'t have a method for clicking a sidebar menu item. The `open()` method navigates directly to E2E_SAVE_URL.\n\nLooking at the instructions: "Interact with the DOM only through the page object models." and "Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes."\n\nThe closest method is `open()` which navigates to the SAVE page. Since there\'s no sidebar menu method in the POM, I\'ll use `open()` which effectively does the same thing (navigates to the SAVE section).\n\n2. "Verifica la presenza di tutti gli elementi dell\'interfaccia" - Verify all interface elements are present and visible. The POM exposes:\n- `step2Tab` - "Step 2 - Investimenti"\n- `addInvestmentButton` - "Aggiungi Investimento"\n- `investmentNameInput` - input[name="label_investment"]\n- `applyButton` - "Applica"\n- `backButton` - "Torna"\n\nI should assert these are visible.\n\nWait, but `open()` already waits for `step2Tab` to be visible. So after `open()`, I can assert the other elements.\n\nLet me structure the functions:\n\n1. `precondition_login` - calls UC1 functions (step1_enterCredentials, step2_clickLogin, step3_verifySuccess) with null reporter\n2. `step1_navigateToSave` - calls saveToolPage.open() and asserts the section is visible\n3. `step2_verifyElements` - asserts all interface elements are visible\n\nWait, I need to think about this more carefully. The precondition is UC1, which means the user is already logged in. So I need to perform the login first.\n\nLet me look at the UC1 functions again:\n- `precondition_notAuthenticated` - opens login page, checks login link\n- `step1_enterCredentials` - fills credentials\n- `step2_clickLogin` - clicks login, waits for auth\n- `step3_verifySuccess` - verifies not on IDP\n\nI should call all of these in sequence to perform the login.\n\nNow for the spec file structure:\n\n```javascript\nimport { test } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport {\n  precondition_notAuthenticated,\n  step1_enterCredentials,\n  step2_clickLogin,\n  step3_verifySuccess\n} from \'../UC1/UC1_TC1.functions.js\';\nimport {\n  step1_navigateToSave,\n  step2_verifyElements\n} from \'./UC4_TC1.functions.js\';\n\ntest.describe(\'UC4_TC1 - Apertura modulo SAVE con successo\', () => {\n  test(\'Apertura modulo SAVE con successo\', async ({ page, browserName }) => {\n    const reporter = new TestResultReporter();\n    reporter.setBrowserName(browserName);\n    reporter.setTestCase(\'UC4_TC1\', \'Apertura modulo SAVE con successo\');\n\n    await precondition_notAuthenticated(page, null);\n    await step1_enterCredentials(page, null);\n    await step2_clickLogin(page, null);\n    await step3_verifySuccess(page, null);\n\n    await step1_navigateToSave(page, reporter);\n    await step2_verifyElements(page, reporter);\n\n    reporter.onTestEnd(test, { status: \'passed\' });\n  });\n});\n```\n\nAnd the functions file:\n\n```javascript\nimport { expect } from \'@playwright/test\';\nimport { SaveToolPage } from \'../../models/page_object_models/save_tool_page.js\';\n\nexport const step1_navigateToSave = async (page, reporter) => {\n  const saveToolPage = new SaveToolPage(page);\n  await saveToolPage.open();\n  await expect(saveToolPage.step2Tab).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'Sezione SAVE visualizzata: tab "Step 2 - Investimenti" visibile\', true);\n  }\n};\n\nexport const step2_verifyElements = async (page, reporter) => {\n  const saveToolPage = new SaveToolPage(page);\n  await expect(saveToolPage.step2Tab).toBeVisible({ timeout: 10000 });\n  await expect(saveToolPage.addInvestmentButton).toBeVisible({ timeout: 10000 });\n  await expect(saveToolPage.applyButton).toBeVisible({ timeout: 10000 });\n  await expect(saveToolPage.backButton).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'Tutti gli elementi dell\\\'interfaccia SAVE sono presenti e visibili\', true);\n  }\n};\n```\n\nWait, I need to check: the `investmentNameInput` is `page.locator(\'input[name="label_investment"]\')`. Should I assert it\'s visible? The comment in the POM says "Il form apre con valori validi per tutti i campi numerici, serve solo il nome." This suggests the input might only be visible after clicking "Aggiungi Investimento". Let me re-read...\n\nActually, looking at the POM more carefully:\n- `waitForInvestmentForm()` waits for `investmentNameInput` to be visible\n- `fillValidInvestment(name)` calls `waitForInvestmentForm()` then fills the name\n\nThis suggests the investment name input might not be visible by default - it might appear after clicking "Aggiungi Investimento". So I should NOT assert `investmentNameInput` is visible in step 2, because it might not be visible until the form is opened.\n\nLet me only assert the elements that should be visible on the main SAVE page:\n- `step2Tab` - "Step 2 - Investimenti"\n- `addInvestmentButton` - "Aggiungi Investimento"\n- `applyButton` - "Applica"\n- `backButton` - "Torna"\n\nThese are the main interface elements. The `investmentNameInput` is part of a sub-form that opens after clicking "Aggiungi Investimento".\n\nActually wait, let me reconsider. The `open()` method waits for `step2Tab` to be visible. The other buttons (addInvestmentButton, applyButton, backButton) should be visible on the main page. The investmentNameInput is likely in a form that appears after clicking addInvestmentButton.\n\nSo my step2_verifyElements should check: step2Tab, addInvestmentButton, applyButton, backButton.\n\nLet me also reconsider step1. The `open()` method already waits for step2Tab to be visible with a 20000 timeout. So after calling `open()`, I can assert the section is visible. But I should still add an explicit assertion for the test.\n\nActually, looking at the instructions again: "When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it."\n\nSo in step1, I call `open()` which navigates and waits. Then I assert.\n\nLet me also make sure I\'m not using `page.locator` or any direct DOM access. I\'m only using the POM methods and locators.\n\nOne more thing: the instructions say "Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector". I\'m using `saveToolPage.step2Tab` etc. which are locators defined in the POM - that\'s fine, I\'m accessing them through the POM.\n\nLet me finalize my code.'}, 'done': True, 'done_reason': 'stop', 'total_duration': 29513771701, 'load_duration': 4930156382, 'prompt_eval_count': 3671, 'prompt_eval_duration': 1523335000, 'eval_count': 2927, 'eval_duration': 23045094000}
+2026-12-09 01:33:35,080 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/ps "HTTP/1.1 200 OK"
+2026-12-09 01:33:35,080 - test_code_generator.llm_client.ollama_client - INFO - Model qwen3.8:27b loaded with 100% in VRAM (100 = no CPU offload)
+2026-12-09 01:33:35,104 - __main__ - INFO - Generated code for test case UC4_TC1
+2026-12-09 01:33:35,105 - test_code_generator.repair.javascript_code_repair - INFO - Extracting JavaScript code blocks
+2026-12-09 01:33:35,105 - __main__ - INFO - Successfully processed test case UC4_TC1
+2026-12-09 01:33:35,110 - __main__ - INFO - Completed processing use case: UC4
+2026-12-09 01:33:35,110 - __main__ - INFO - Orchestrator execution completed
+2026-12-09 01:33:35,114 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 01:33:35,131 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: qwen3.8:27b (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 01:33:35,133 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/generate "HTTP/1.1 200 OK"
+2026-12-09 01:33:35,133 - test_code_generator.llm_client.ollama_client - INFO - Model qwen3.8:27b released

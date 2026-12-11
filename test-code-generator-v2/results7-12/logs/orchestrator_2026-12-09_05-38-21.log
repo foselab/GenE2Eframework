@@ -1,0 +1,868 @@
+2026-12-09 05:38:21,202 - __main__ - INFO - Orchestrator initialized
+2026-12-09 05:38:21,202 - __main__ - INFO - Starting orchestrator - use_case: UC3.4, test_cases: ['UC3.4_TC1'], model: muse-glimmer, config: few_shot, processing_type: single
+2026-12-09 05:38:21,203 - __main__ - INFO - Loaded dependency graph from ./input_files/include_graph/include_graph.json
+2026-12-09 05:38:21,203 - __main__ - INFO - Loaded page object models from ./input_files/pom
+2026-12-09 05:38:21,203 - __main__ - INFO - Processing use case: UC3.4 (type: single)
+2026-12-09 05:38:21,203 - __main__ - INFO - Found 1 dependencies for use case UC3.4
+2026-12-09 05:38:21,203 - __main__ - INFO - Set base test case ID for UC3: UC3_TC1
+2026-12-09 05:38:21,203 - __main__ - INFO - Read functions code for UC3 - UC3_TC1
+2026-12-09 05:38:21,203 - __main__ - INFO - Read spec code for UC3 - UC3_TC1
+2026-12-09 05:38:21,203 - test_code_generator.prompt_builder.prompt_builder - INFO - Test parameters loaded from path: ./input_files/parameters/test_parameters.env
+2026-12-09 05:38:21,203 - test_code_generator.prompt_builder.prompt_builder - INFO - Test reporter loaded from path: ./input_files/reporter_minimal.js
+2026-12-09 05:38:21,203 - test_code_generator.prompt_builder.prompt_builder - INFO - Previous code section loaded from path: ./prompts/general/single/few_shot/previous_code_section.md
+2026-12-09 05:38:21,203 - test_code_generator.prompt_builder.prompt_builder - INFO - Prompt built: 
+ROLE: system
+You are a senior test automation engineer, expert in JavaScript end-to-end testing with Playwright.
+
+You generate only code that runs as it is: no placeholders, no invented selectors, no invented functions. You follow the page object model strictly and you respect every rule of the prompt.
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+export class WarehousePage {
+    constructor(page) {
+        this.page = page;
+        this.statusFilter = page.getByLabel('Status');
+        this.applyButton = page.getByRole('button', { name: 'Apply' });
+        this.rows = page.locator('table tbody tr');
+        this.errorMessage = page.getByRole('alert');
+    }
+
+    async open() {
+        await this.page.goto(process.env.E2E_BASE_URL);
+    }
+
+    async selectStatus(status) {
+        await this.statusFilter.selectOption(status);
+    }
+
+    async applyFilter() {
+        await this.applyButton.click();
+    }
+}
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+When the test case has a step, a precondition or a postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown as '// File: <use case>/<file name>' and lives in the folder of its use case: import it as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js'. Import only names that are exported there, and never import a file without calling it. The functions below are the available parent functions. If no shown function performs authentication, use the login page object model before the step. Never copy a placeholder or a comment-only function.
+
+```javascript
+// File: UC3/UC3_TC1.functions.js
+import { expect } from '@playwright/test';
+
+import { SidebarPage } from '../../models/page_object_models/sidebar_page.js';
+
+import { CensusSheetPage } from '../../models/page_object_models/census_sheet_page.js';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { enterCredentials, submitLogin, verifyAuthentication } from '../UC1/UC1_TC1.functions.js';
+
+export const authenticateUser = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    await enterCredentials(page, null);
+    await submitLogin(page, null);
+    await verifyAuthentication(page, null);
+
+    const sidebar = new SidebarPage(page);
+    await expect(sidebar.dashboardLink).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC3_TC1_ID1', 'Accedi alla piattaforma e autenticati correttamente', 'La dashboard principale viene visualizzata', 'Dashboard visualizzata', true, '', executionTime);
+    }
+};
+
+export const openCensusSheetSection = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const sidebar = new SidebarPage(page);
+    await sidebar.clickCensusSheetLink();
+
+    const censusPage = new CensusSheetPage(page);
+    await expect(censusPage.searchInput).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC3_TC1_ID2', 'Seleziona la voce del menù laterale relativa alle schede censimento', 'La sezione delle schede censimento si apre correttamente', 'Sezione schede censimento aperta', true, '', executionTime);
+    }
+};
+// File: UC3/UC3_TC1.spec.js
+import { test } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { authenticateUser, openCensusSheetSection } from './UC3_TC1.functions.js';
+
+test("UC3_TC1 - Apertura interfaccia gestione schede censimento con successo", async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase("UC3_TC1", "Apertura interfaccia gestione schede censimento con successo");
+
+    await authenticateUser(page, reporter);
+    await openCensusSheetSection(page, reporter);
+
+    reporter.onTestEnd(test, { status: "passed" });
+});
+```
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC99_TC1
+Title: Filter the warehouse rows by status
+Use Case ID: UC99
+Priority: Media
+Type: Positivo
+Preconditions: Nessuna
+Postconditions: L'utente vede solo le righe con lo stato selezionato
+Test Steps:
+  1. Step: L'utente apre la pagina del magazzino
+Expected: La pagina è visualizzata con il filtro di stato
+  2. Step: L'utente seleziona lo stato "open" e applica il filtro
+Expected: Il filtro è impostato su open
+  3. Step: L'utente controlla le righe elencate
+Expected: Almeno una riga è visibile
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+------------------------------------------------------------------
+ROLE: assistant
+### UC99_TC1.functions.js
+```javascript
+import { expect } from '@playwright/test';
+import { WarehousePage } from '../../models/page_object_models/warehouse_page.js';
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+export const openWarehousePage = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const warehousePage = new WarehousePage(page);
+
+    await warehousePage.open();
+    await expect(warehousePage.statusFilter).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC99_TC1_ID1', 'Apre la pagina del magazzino', 'La pagina mostra il filtro di stato', 'Filtro di stato visibile', true, '', executionTime);
+    }
+};
+
+export const filterByStatus = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const warehousePage = new WarehousePage(page);
+
+    await warehousePage.selectStatus('open');
+    await warehousePage.applyFilter();
+    await expect(warehousePage.statusFilter).toHaveValue('open');
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC99_TC1_ID2', 'Seleziona lo stato e applica il filtro', 'Il filtro è impostato su open', 'Filtro impostato su open', true, '', executionTime);
+    }
+};
+
+export const checkRowsAreVisible = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const warehousePage = new WarehousePage(page);
+
+    await expect(warehousePage.rows.first()).toBeVisible({ timeout: 10000 });
+    const rowCount = await warehousePage.rows.count();
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC99_TC1_ID3', 'Controlla le righe elencate', 'Almeno una riga è visibile', `Righe visibili: ${rowCount}`, true, '', executionTime);
+    }
+};
+```
+
+### UC99_TC1.spec.js
+```javascript
+import { test } from '@playwright/test';
+import TestResultReporter from '../../models/test-result-reporter.js';
+import { openWarehousePage, filterByStatus, checkRowsAreVisible } from './UC99_TC1.functions.js';
+
+test("UC99_TC1 - Filter the warehouse rows by status", async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase("UC99_TC1", "Filter the warehouse rows by status");
+
+    await openWarehousePage(page, reporter);
+    await filterByStatus(page, reporter);
+    await checkRowsAreVisible(page, reporter);
+
+    reporter.onTestEnd(test, { status: "passed" });
+});
+```
+
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+export class TodoListPage {
+    constructor(page) {
+        this.page = page;
+        this.newTaskInput = page.getByPlaceholder('New task');
+        this.addButton = page.getByRole('button', { name: 'Add task' });
+        this.taskItems = page.locator('ul.todo-list li');
+        this.errorMessage = page.getByRole('alert');
+    }
+
+    async open() {
+        await this.page.goto(process.env.E2E_BASE_URL);
+    }
+
+    async addTask(title) {
+        await this.newTaskInput.fill(title);
+        await this.addButton.click();
+    }
+}
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+When the test case has a step, a precondition or a postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown as '// File: <use case>/<file name>' and lives in the folder of its use case: import it as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js'. Import only names that are exported there, and never import a file without calling it. The functions below are the available parent functions. If no shown function performs authentication, use the login page object model before the step. Never copy a placeholder or a comment-only function.
+
+```javascript
+// File: UC3/UC3_TC1.functions.js
+import { expect } from '@playwright/test';
+
+import { SidebarPage } from '../../models/page_object_models/sidebar_page.js';
+
+import { CensusSheetPage } from '../../models/page_object_models/census_sheet_page.js';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { enterCredentials, submitLogin, verifyAuthentication } from '../UC1/UC1_TC1.functions.js';
+
+export const authenticateUser = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    await enterCredentials(page, null);
+    await submitLogin(page, null);
+    await verifyAuthentication(page, null);
+
+    const sidebar = new SidebarPage(page);
+    await expect(sidebar.dashboardLink).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC3_TC1_ID1', 'Accedi alla piattaforma e autenticati correttamente', 'La dashboard principale viene visualizzata', 'Dashboard visualizzata', true, '', executionTime);
+    }
+};
+
+export const openCensusSheetSection = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const sidebar = new SidebarPage(page);
+    await sidebar.clickCensusSheetLink();
+
+    const censusPage = new CensusSheetPage(page);
+    await expect(censusPage.searchInput).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC3_TC1_ID2', 'Seleziona la voce del menù laterale relativa alle schede censimento', 'La sezione delle schede censimento si apre correttamente', 'Sezione schede censimento aperta', true, '', executionTime);
+    }
+};
+// File: UC3/UC3_TC1.spec.js
+import { test } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { authenticateUser, openCensusSheetSection } from './UC3_TC1.functions.js';
+
+test("UC3_TC1 - Apertura interfaccia gestione schede censimento con successo", async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase("UC3_TC1", "Apertura interfaccia gestione schede censimento con successo");
+
+    await authenticateUser(page, reporter);
+    await openCensusSheetSection(page, reporter);
+
+    reporter.onTestEnd(test, { status: "passed" });
+});
+```
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC97_TC1
+Title: Add a task to the todo list
+Use Case ID: UC97
+Priority: Media
+Type: Positivo
+Preconditions: Nessuna
+Postconditions: La nuova attività è visibile nella lista
+Test Steps:
+  1. Step: L'utente apre la pagina delle attività
+Expected: Il campo per aggiungere un'attività è visibile
+  2. Step: L'utente inserisce l'attività "Buy milk" e la aggiunge
+Expected: L'attività compare nella lista
+  3. Step: L'utente controlla la lista
+Expected: La lista contiene almeno un'attività
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+------------------------------------------------------------------
+ROLE: assistant
+### UC97_TC1.functions.js
+```javascript
+import { expect } from '@playwright/test';
+import { TodoListPage } from '../../models/page_object_models/todo_list_page.js';
+
+export const openTodoPage = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const todoPage = new TodoListPage(page);
+
+    await todoPage.open();
+    await expect(todoPage.newTaskInput).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC97_TC1_ID1', 'Apre la pagina delle attività', 'Il campo per aggiungere un\'attività è visibile', 'Campo attività visibile', true, '', executionTime);
+    }
+};
+
+export const addTask = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const todoPage = new TodoListPage(page);
+
+    await todoPage.addTask('Buy milk');
+    await expect(todoPage.taskItems.filter({ hasText: 'Buy milk' }).first()).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC97_TC1_ID2', 'Inserisce e aggiunge l\'attività', 'L\'attività compare nella lista', 'Attività Buy milk visibile', true, '', executionTime);
+    }
+};
+
+export const checkTaskList = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const todoPage = new TodoListPage(page);
+
+    await expect(todoPage.taskItems.first()).toBeVisible({ timeout: 10000 });
+    const taskCount = await todoPage.taskItems.count();
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC97_TC1_ID3', 'Controlla la lista', 'La lista contiene almeno un\'attività', `Attività visibili: ${taskCount}`, true, '', executionTime);
+    }
+};
+```
+
+### UC97_TC1.spec.js
+```javascript
+import { test } from '@playwright/test';
+import TestResultReporter from '../../models/test-result-reporter.js';
+import { openTodoPage, addTask, checkTaskList } from './UC97_TC1.functions.js';
+
+test("UC97_TC1 - Add a task to the todo list", async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase("UC97_TC1", "Add a task to the todo list");
+
+    await openTodoPage(page, reporter);
+    await addTask(page, reporter);
+    await checkTaskList(page, reporter);
+
+    reporter.onTestEnd(test, { status: "passed" });
+});
+```
+
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+File: census_sheet_page.js
+import path from 'path';
+
+export class CensusSheetPage {
+  constructor(page) {
+    this.page = page;
+    this.path = path;
+    
+    // Locators
+    this.searchInput = page.getByPlaceholder('Cerca');
+    this.detailReadOnlyMessage = page.getByText('Scheda in modalità sola lettura', { exact: true });
+    this.detailGeneralDataHeading = page.getByText('Dati Generali', { exact: true }).first();
+    this.detailPodTree = page.locator('#censustechsheet_tree_pods');
+    this.detailHomogeneousAreaTree = page.locator('#censustechsheet_tree_has');
+    this.detailAreaTab = page.locator('#form_cts_tab_area_data_0');
+    this.detailAreaNameInput = page.locator('#AreaID_area_Area');
+    this.uploadButton = page.locator('#modal_upload_censustechsheet_btn');
+    this.fileInput = page.locator('input[type="file"]');
+    this.okButton = page.getByRole('button', { name: 'OK' });
+    this.actionDropdown = page.locator('.text-start > .btn').first();
+    this.downloadOption = page.locator('[data-kt-cts-table-filter="download_row"]').first();
+    this.deleteOption = page.locator('[data-kt-cts-table-filter="delete_row"]').first();
+    this.editOption = page.locator('[data-kt-cts-table-filter="edit_row"]').first();
+    this.detailOption = page.locator('a[data-kt-cts-table-filter="detail_row"]').first();
+    this.freezeOption = page.locator('a.menu-link:visible', { hasText: 'Modifica stato' }).first();
+    this.confirmDeleteButton = page.locator('button.swal2-confirm.btn.fw-bold.btn-danger').first();
+    this.cancelDeleteButton = page.locator('button.swal2-cancel.btn.fw-bold.btn-active-light-primary').first();
+    this.confirmButton = page.locator('button.swal2-confirm.btn.fw-bold.btn-primary').first();
+    this.deleteSuccessMessage = page.locator('.swal2-html-container').filter({ hasText: "E' stato eliminato" }).first();
+    this.deleteSuccessButton = page.getByRole('button', { name: 'Ok, vai alla tabella!' }).first();
+    
+    // Column headers
+    this.azioniColumn = page.getByLabel('Azioni');
+    this.schedaColumn = page.getByLabel('Scheda: attiva per ordinare');
+    this.proprietarioColumn = page.getByLabel('Proprietario: attiva per');
+    this.comuneColumn = page.getByLabel('Comune: attiva per ordinare');
+    this.statsColumn = page.getByLabel('Stats: attiva per ordinare la');
+    this.statoColumn = page.getByLabel('Stato: attiva per ordinare la');
+    this.infoColumn = page.getByLabel('Info: attiva per ordinare la');
+    this.creazioneColumn = page.getByLabel('Creazione: attiva per');
+    this.aggiornamentoColumn = page.getByLabel('Aggiornamento: attiva per');
+    this.sottomissioneColumn = page.getByLabel('Sottomissione: attiva per');
+  }
+
+  async clickAzioniColumn() {
+    await this.azioniColumn.click({timeout: 300000});
+  }
+
+  async clickSchedaColumn() {
+    await this.schedaColumn.click({timeout: 300000});
+  }
+
+  async clickProprietarioColumn() {
+    await this.proprietarioColumn.click({timeout: 300000});
+  }
+
+  async clickComuneColumn() {
+    await this.comuneColumn.click({timeout: 300000});
+  }
+
+  async clickStatsColumn() {
+    await this.statsColumn.click({timeout: 300000});
+  }
+
+  async clickStatoColumn() {
+    await this.statoColumn.click({timeout: 300000});
+  }
+
+  async clickInfoColumn() {
+    await this.infoColumn.click({timeout: 300000});
+  }
+
+  async clickCreazioneColumn() {
+    await this.creazioneColumn.click({timeout: 300000});
+  }
+
+  async clickAggiornamentoColumn() {
+    await this.aggiornamentoColumn.click({timeout: 300000});
+  }
+
+  async clickSottomissioneColumn() {
+    await this.sottomissioneColumn.click({timeout: 300000});
+  }
+
+  async open() {
+    await this.page.goto(process.env.E2E_CTS_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await this.searchInput.waitFor({ state: 'visible', timeout: 20000 });
+  }
+
+  async searchByName(name = 'Abriola') {
+    await this.page.getByPlaceholder('Cerca').click();
+    await this.page.getByPlaceholder('Cerca').fill(name);
+    await this.page.getByPlaceholder('Cerca').press('Enter');
+    await this.page.waitForLoadState('networkidle').catch(() => {});
+  }
+
+  async waitForDetailPage() {
+    await this.page.waitForURL(/censustechsheet\//, { timeout: 20000 });
+    await this.detailReadOnlyMessage.waitFor({ state: 'visible', timeout: 20000 });
+  }
+
+  async getDetailPodsCount() {
+    return await this.detailPodTree.locator('.jstree-node').count();
+  }
+
+  async getDetailHomogeneousAreasCount() {
+    return await this.detailHomogeneousAreaTree.locator('.jstree-node').count();
+  }
+
+  async clickFirstPod() {
+    await this.detailPodTree.locator('.jstree-anchor').first().click();
+  }
+
+  async isDetailReadOnly() {
+    return await this.detailReadOnlyMessage.isVisible();
+  }
+
+  async getRowsCount() {
+    return await this.page.locator('table tbody tr').count();
+  }
+
+  async getRowText(index = 0) {
+    const txt = await this.page.locator('table tbody tr').nth(index).innerText();
+    return txt.replace(/\s+/g, ' ').trim();
+  }
+
+  async hasResults() {
+    await this.page.locator('table tbody tr').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+    return await this.getRowsCount() > 0;
+  }
+
+  async clickAzioniButton() {
+    await this.actionDropdown.waitFor({ state: 'visible' });
+    await this.actionDropdown.click();
+  }
+
+  async clickAzioneDownload() {
+    await this.page.locator('[data-kt-cts-table-filter="download_row"]').first().click();
+  }
+
+  async clickAzioneDelete() {
+    await this.page.locator('[data-kt-cts-table-filter="delete_row"]').first().click();
+  }
+
+  async clickConfirmAzioneDelete() {
+    await this.page.locator('button.swal2-confirm.btn.fw-bold.btn-danger').first().click();
+    await this.deleteSuccessMessage.waitFor({ state: 'visible', timeout: 10000 });
+  }
+
+  async clickDeleteSuccessButton() {
+    await this.deleteSuccessButton.click();
+  }
+
+  async clickCancelAzioneDelete() {
+    await this.page.locator('button.swal2-cancel.btn.fw-bold.btn-active-light-primary').first().click();
+    await this.page.locator('button.swal2-confirm.btn.fw-bold.btn-primary').first().click();
+  }
+
+  async clickAzioneEdit() {
+    await this.page.locator('[data-kt-cts-table-filter="edit_row"]').first().click();
+  }
+
+  async clickAzioneCongela() {
+    if (!(await this.freezeOption.isVisible())) {
+      await this.clickAzioniButton();
+    }
+    await this.freezeOption.click();
+  }
+
+  async clickAzioneDettaglio() {
+    await this.page.locator('a[data-kt-cts-table-filter="detail_row"]').first().click();
+  }
+}
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+When the test case has a step, a precondition or a postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown as '// File: <use case>/<file name>' and lives in the folder of its use case: import it as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js'. Import only names that are exported there, and never import a file without calling it. The functions below are the available parent functions. If no shown function performs authentication, use the login page object model before the step. Never copy a placeholder or a comment-only function.
+
+```javascript
+// File: UC3/UC3_TC1.functions.js
+import { expect } from '@playwright/test';
+
+import { SidebarPage } from '../../models/page_object_models/sidebar_page.js';
+
+import { CensusSheetPage } from '../../models/page_object_models/census_sheet_page.js';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { enterCredentials, submitLogin, verifyAuthentication } from '../UC1/UC1_TC1.functions.js';
+
+export const authenticateUser = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    await enterCredentials(page, null);
+    await submitLogin(page, null);
+    await verifyAuthentication(page, null);
+
+    const sidebar = new SidebarPage(page);
+    await expect(sidebar.dashboardLink).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC3_TC1_ID1', 'Accedi alla piattaforma e autenticati correttamente', 'La dashboard principale viene visualizzata', 'Dashboard visualizzata', true, '', executionTime);
+    }
+};
+
+export const openCensusSheetSection = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const sidebar = new SidebarPage(page);
+    await sidebar.clickCensusSheetLink();
+
+    const censusPage = new CensusSheetPage(page);
+    await expect(censusPage.searchInput).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC3_TC1_ID2', 'Seleziona la voce del menù laterale relativa alle schede censimento', 'La sezione delle schede censimento si apre correttamente', 'Sezione schede censimento aperta', true, '', executionTime);
+    }
+};
+// File: UC3/UC3_TC1.spec.js
+import { test } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { authenticateUser, openCensusSheetSection } from './UC3_TC1.functions.js';
+
+test("UC3_TC1 - Apertura interfaccia gestione schede censimento con successo", async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase("UC3_TC1", "Apertura interfaccia gestione schede censimento con successo");
+
+    await authenticateUser(page, reporter);
+    await openCensusSheetSection(page, reporter);
+
+    reporter.onTestEnd(test, { status: "passed" });
+});
+```
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC3.4_TC1
+Title: Visualizzazione azioni disponibili sulla scheda censimento
+Use Case ID: UC3.4
+Priority: Alta
+Type: Positivo
+Preconditions: UC3
+Postconditions: La palette di operazioni viene visualizzata correttamente
+Test Steps:
+  1. Step: Accedi alla sezione delle schede censimento
+Expected: La lista delle schede censimento è visibile
+  2. Step: Clicca sul tasto azioni di una scheda censimento
+Expected: Viene visualizzata la palette di operazioni disponibili
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+2026-12-09 05:38:21,209 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 05:38:21,222 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: muse-glimmer (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 05:40:26,617 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2026-12-09 05:40:26,618 - test_code_generator.llm_client.ollama_client - INFO - {'model': 'muse-glimmer', 'created_at': '2026-12-09T05:40:26.617195856Z', 'message': {'role': 'assistant', 'content': '### UC3.4_TC1.functions.js\n```javascript\nimport { expect } from \'@playwright/test\';\nimport { CensusSheetPage } from \'../../models/page_object_models/census_sheet_page.js\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { authenticateUser, openCensusSheetSection } from \'../UC3/UC3_TC1.functions.js\';\n\nexport const preconditionUC3 = async function(page, reporter) {\n    const startTime = new Date().getTime();\n    await authenticateUser(page, null);\n    await openCensusSheetSection(page, null);\n    const executionTime = (new Date().getTime() - startTime) / 1000;\n    if (reporter) {\n        reporter.addStep(\'UC3.4_TC1_ID0\', \'Precondizione UC3\', \'Utente autenticato e sezione schede censimento aperta\', \'Precondizione soddisfatta\', true, \'\', executionTime);\n    }\n};\n\nexport const verifyCensusListVisible = async function(page, reporter) {\n    const startTime = new Date().getTime();\n    const censusPage = new CensusSheetPage(page);\n    await expect(censusPage.searchInput).toBeVisible({ timeout: 10000 });\n    const count = await censusPage.getRowsCount();\n    await expect(count).toBeGreaterThan(0);\n    const executionTime = (new Date().getTime() - startTime) / 1000;\n    if (reporter) {\n        reporter.addStep(\'UC3.4_TC1_ID1\', \'Accedi alla sezione delle schede censimento\', \'La lista delle schede censimento è visibile\', `Lista visibile con ${count} righe`, true, \'\', executionTime);\n    }\n};\n\nexport const clickActionsPalette = async function(page, reporter) {\n    const startTime = new Date().getTime();\n    const censusPage = new CensusSheetPage(page);\n    await censusPage.clickAzioniButton();\n    await expect(censusPage.downloadOption).toBeVisible({ timeout: 10000 });\n    const executionTime = (new Date().getTime() - startTime) / 1000;\n    if (reporter) {\n        reporter.addStep(\'UC3.4_TC1_ID2\', \'Clicca sul tasto azioni di una scheda censimento\', \'Viene visualizzata la palette di operazioni disponibili\', \'Palette azioni visibile\', true, \'\', executionTime);\n    }\n};\n```\n\n### UC3.4_TC1.spec.js\n```javascript\nimport { test } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { preconditionUC3, verifyCensusListVisible, clickActionsPalette } from \'./UC3.4_TC1.functions.js\';\n\ntest("UC3.4_TC1 - Visualizzazione azioni disponibili sulla scheda censimento", async ({ page, browserName }) => {\n    const reporter = new TestResultReporter();\n    reporter.setBrowserName(browserName);\n    reporter.setTestCase("UC3.4_TC1", "Visualizzazione azioni disponibili sulla scheda censimento");\n\n    await preconditionUC3(page, reporter);\n    await verifyCensusListVisible(page, reporter);\n    await clickActionsPalette(page, reporter);\n\n    reporter.onTestEnd(test, { status: "passed" });\n});\n```\n', 'thinking': '# Task\n\nGenerate complete runnable Playwright test.\n\nPage object models: CensusSheetPage provided.\n\nParameters: E2E_BASE_URL etc.\n\nExisting code: UC3/UC3_TC1.functions.js with authenticateUser and openCensusSheetSection.\n\nPreconditions: UC3\n\nTest case ID: UC3.4_TC1\nTitle: Visualizzazione azioni disponibili sulla scheda censimento\nPreconditions: UC3\nPostconditions: La palette di operazioni viene visualizzata correttamente\nTest Steps:\n1. Accedi alla sezione delle schede censimento\nExpected: La lista delle schede censimento è visibile\n2. Clicca sul tasto azioni di una scheda censimento\nExpected: Viene visualizzata la palette di operazioni disponibili\n\nWe need to reuse functions from parent use case. Precondition is UC3. Which functions? UC3_TC1.functions.js exports authenticateUser and openCensusSheetSection. Precondition UC3 likely means authenticated and section opened? The existing code for UC3_TC1 has authenticateUser then openCensusSheetSection. Precondition UC3 probably means both? The instruction: When test case has step, precondition or postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown... import it as \'../UC<Y>/UC<Y>_TC<Z>.functions.js\'. Import only names that are exported there, and never import a file without calling it.\n\nPrecondition: UC3. Which function to reuse? Could be authenticateUser and openCensusSheetSection. The test steps start with "Accedi alla sezione delle schede censimento". That is exactly openCensusSheetSection. But precondition UC3 might require authentication. The first function of spec must call precondition (parent function or login) before any other step. So we need to call authenticateUser with null reporter? Or call both? The precondition is UC3. The UC3_TC1 functions include authenticateUser and openCensusSheetSection. Possibly UC3 is the use case, and TC1 is the test case. Might need to call authenticateUser and openCensusSheetSection. The step 1 is "Accedi alla sezione delle schede censimento". That\'s openCensusSheetSection. But if we already called it as precondition, duplicate? Could call authenticateUser as precondition, then step 1 is openCensusSheetSection.\n\nInstruction: The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as \'../UC<Y>/UC<Y>_TC<Z>.functions.js\', never as \'./UC<Y>_TC<Z>.functions.js\', and call them with null as the second argument.\n\nPrecondition UC3. Which TC? Probably UC3_TC1. Could be any. Use UC3_TC1.functions.js. Which functions to call? Possibly authenticateUser. The openCensusSheetSection is step 1. So precondition might be just authentication? UC3 use case maybe includes authentication? Hmm.\n\nThe existing code shows authenticateUser and openCensusSheetSection. The spec for UC3_TC1 calls both. Precondition UC3 could mean the whole use case is done. Might need to call both with null reporter. Then step 1 is already done? But step 1 expects list visible. Could still call openCensusSheetSection again with reporter.\n\nBetter approach: Precondition UC3 -> we need to ensure user is authenticated and census sheet section opened. We can call authenticateUser(page, null) and openCensusSheetSection(page, null). Then step 1: Accedi alla sezione... Expected list visible. Could just assert list visible using CensusSheetPage. But step 1 is same as openCensusSheetSection. Might duplicate.\n\nAlternative interpretation: Precondition UC3 means we need to execute the functions from UC3_TC1. The first function of spec must call precondition. So we can create a precondition function that calls authenticateUser(page, null) and openCensusSheetSection(page, null). Then step 1 is maybe just verify list visible? But step says Accedi alla sezione... Expected list visible. Could be same as openCensusSheetSection.\n\nSimplify: We\'ll import authenticateUser and openCensusSheetSection from \'../UC3/UC3_TC1.functions.js\'. In spec, first call authenticateUser(page, reporter)?? Instruction says call them with null as second argument when reusing for precondition. But step calls should use reporter. Hmm.\n\nInstruction 2: The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as \'../UC<Y>/UC<Y>_TC<Z>.functions.js\', never as \'./UC<Y>_TC<Z>.functions.js\', and call them with null as the second argument.\n\nSo precondition functions should be called with null reporter.\n\nThen steps are separate functions in our file.\n\nStep 1: Accedi alla sezione delle schede censimento. Expected list visible. We could reuse openCensusSheetSection but that would be duplicate. Maybe precondition already opened section. But step 1 still needs to be executed? Could be that precondition UC3 means just authentication, not opening section. Then step 1 is open section.\n\nLet\'s assume precondition UC3 means authenticate user (maybe also open?). The use case UC3 is "Apertura interfaccia gestione schede censimento". That includes authentication and opening section. Hmm.\n\nBetter to follow strict: Precondition UC3 -> we need to call authenticateUser and openCensusSheetSection with null. Then steps: Step 1 is Accedi alla sezione... but already done. Could still assert list visible again.\n\nMaybe we can treat precondition as authenticateUser only, and step 1 is openCensusSheetSection. But precondition says UC3, not UC3_TC1. Could be ambiguous.\n\nGiven instructions: Every function that accepts reporter must wrap reporter.addStep in if (reporter). If parent code shown does not contain guard, do not copy defect. Import a function only if exported with exact name.\n\nWe can import authenticateUser and openCensusSheetSection.\n\nIn spec, we can first call authenticateUser(page, reporter)?? But precondition should be called with null. Hmm.\n\nAlternative: Create a precondition function in our functions file that calls authenticateUser(page, null) and openCensusSheetSection(page, null). Then step 1 is verify list visible? But step 1 is "Accedi alla sezione". Could be same as openCensusSheetSection.\n\nMaybe simplest: Precondition UC3 -> call authenticateUser(page, null). Then step 1: openCensusSheetSection(page, reporter). Step 2: click actions button and verify palette visible.\n\nStep 2: Clicca sul tasto azioni di una scheda censimento. Expected palette visible. We need to click action button. CensusSheetPage has clickAzioniButton method. Also actionDropdown locator. After click, palette should be visible. Which locator indicates palette? Possibly downloadOption, deleteOption etc. The actionDropdown click opens menu. We can assert that downloadOption is visible? Or actionDropdown is visible? The palette of operations available. Could assert downloadOption is visible after click.\n\nWe have method clickAzioniButton. It waits for actionDropdown visible and clicks. After that, we need to assert palette visible. Could assert downloadOption is visible.\n\nAlso need to ensure rows exist. Might need to ensure at least one row. Could call hasResults or getRowsCount >0.\n\nWe must interact only through page object models. Use CensusSheetPage.\n\nSteps:\n\n1. Accedi alla sezione delle schede censimento\nExpected: La lista delle schede censimento è visibile\n\nWe can call openCensusSheetSection (which already asserts searchInput visible). But we need list visible. Could assert hasResults or getRowsCount >0. The page object has hasResults method. Use that.\n\n2. Clicca sul tasto azioni di una scheda censimento\nExpected: Viene visualizzata la palette di operazioni disponibili\n\nWe can call clickAzioniButton then assert downloadOption is visible? Or actionDropdown? The palette is maybe the menu. Could assert downloadOption is visible with timeout 10000.\n\nWe need to ensure first row exists. Maybe clickAzioniButton clicks first action dropdown. That\'s fine.\n\nImplementation plan:\n\nfunctions file:\n\nimport { expect } from \'@playwright/test\';\nimport { CensusSheetPage } from \'../../models/page_object_models/census_sheet_page.js\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { authenticateUser, openCensusSheetSection } from \'../UC3/UC3_TC1.functions.js\';\n\nexport const preconditionUC3 = async function(page, reporter) {\n  // precondition UC3: authenticate and open section? Let\'s call authenticateUser with null and openCensusSheetSection with null\n  await authenticateUser(page, null);\n  await openCensusSheetSection(page, null);\n};\n\nBut instruction says first function of spec must call precondition before any other step. Could call preconditionUC3.\n\nAlternatively, we could directly call authenticateUser(page, null) in spec before steps. But spec should call functions exported from functions file. So we need a function that does precondition.\n\nSimplify: In spec, we can call authenticateUser(page, null) directly? But spec imports from functions file. Could import authenticateUser from parent. But instruction says import parent functions from \'../UC<Y>/UC<Y>_TC<Z>.functions.js\'. Could import in spec? Might be okay but spec should call functions from its own functions file. Hmm.\n\nBetter to have functions file export a function setupPrecondition that calls parent functions with null. Then spec calls it.\n\nBut instruction: The first function of the spec must call the precondition (parent function or login) before any other step. So spec\'s first call should be precondition.\n\nWe can have spec call authenticateUser(page, reporter)?? But precondition should be called with null reporter. Hmm conflict.\n\nMaybe precondition UC3 means we need to ensure user is authenticated and section opened. The step 1 is "Accedi alla sezione". So precondition might be just authentication. Then step 1 is open section.\n\nLet\'s interpret precondition UC3 as authentication only? UC3 use case is opening interface. Hmm.\n\nAlternative reading: Preconditions: UC3. That means the precondition is the whole use case UC3, which includes authentication and opening section. So steps start after that. Then step 1 "Accedi alla sezione..." is actually redundant? Could be they want to re-open? Might be duplicate.\n\nMaybe they want step 1 to be just verify list visible, not actually navigate. Could be they consider precondition already opened section, so step 1 is just verify list visible.\n\nLet\'s assume precondition UC3 means authenticateUser and openCensusSheetSection have already been executed. So we can just call them with null in spec before steps. Then step 1 is verify list visible (maybe using hasResults). Step 2 is click actions.\n\nImplementation:\n\nfunctions file exports:\n- ensurePrecondition (calls authenticateUser and openCensusSheetSection with null)\n- verifyListVisible\n- clickActionsAndVerifyPalette\n\nBut spec must call functions in order. First function must be precondition.\n\nLet\'s design:\n\nexport const setupPrecondition = async (page, reporter) => {\n  await authenticateUser(page, null);\n  await openCensusSheetSection(page, null);\n};\n\nexport const verifyCensusListVisible = async (page, reporter) => {\n  const startTime...\n  const censusPage = new CensusSheetPage(page);\n  await expect(censusPage.searchInput).toBeVisible({ timeout: 10000 });\n  const has = await censusPage.hasResults();\n  // assert at least one row? Could assert hasResults true? hasResults returns boolean. We can assert rows count >0\n  await expect(censusPage.getRowsCount()).toBeGreaterThan(0?) But expect doesn\'t have toBeGreaterThan? It does. Could use expect(await censusPage.getRowsCount()).toBeGreaterThan(0). But better to assert first row visible.\n  await expect(censusPage.page.locator(\'table tbody tr\').first()).toBeVisible({ timeout: 10000 }) -> but can\'t use page.locator directly? We can use censusPage.getRowsCount. Hmm.\n\nWe can use censusPage.hasResults() which waits for first row. Could assert true.\n\nSimpler: await expect(censusPage.searchInput).toBeVisible...\n\nReporter step.\n\nexport const clickActionsPalette = async (page, reporter) => {\n  const startTime...\n  const censusPage = new CensusSheetPage(page);\n  await censusPage.clickAzioniButton();\n  // assert palette visible: downloadOption visible\n  await expect(censusPage.downloadOption).toBeVisible({ timeout: 10000 });\n  ...\n}\n\nSpec:\nconst reporter...\nawait setupPrecondition(page, reporter); // but setupPrecondition uses null reporter for parent calls, but reporter passed for its own step? Might not need reporter.\n\nBetter to have setupPrecondition not use reporter.\n\nSimplify: In spec, first call authenticateUser(page, null) and openCensusSheetSection(page, null) directly? But spec imports from functions file only? Could import parent functions in spec. Instruction says import parent functions from \'../UC<Y>/UC<Y>_TC<Z>.functions.js\'. Could import in spec. Might be okay.\n\nBut instruction 6: The test case is one: write functions in "<TEST_CASE_ID>.functions.js" and test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. So spec can only call functions exported from its own functions file. So we cannot call authenticateUser directly in spec unless we export it from functions file (re-export). Better to have functions file export a wrapper that calls parent functions.\n\nLet\'s do:\n\nfunctions file imports authenticateUser, openCensusSheetSection.\n\nexport const preconditionUC3 = async (page, reporter) => {\n  const startTime = ...\n  await authenticateUser(page, null);\n  await openCensusSheetSection(page, null);\n  const executionTime...\n  if (reporter) reporter.addStep(...)\n}\n\nThen spec calls preconditionUC3(page, reporter) first.\n\nThen step 1 verify list visible.\n\nStep 2 click actions.\n\nThat satisfies first function calls precondition.\n\nNow ensure reporter.addStep wrapped.\n\nAlso need to ensure every assertion uses expect with timeout 10000.\n\nFor verify list visible: we can assert searchInput visible (already done in openCensusSheetSection). But we need list visible. Use censusPage.hasResults() which waits for first row. Could assert await expect(censusPage.page.locator(\'table tbody tr\').first()).toBeVisible... but can\'t use page.locator? We can use censusPage.getRowsCount and expect >0. But expect with async? We can do const count = await censusPage.getRowsCount(); await expect(count).toBeGreaterThan(0); But expect on number? Might work.\n\nBetter to use await expect(censusPage.page.locator(\'table tbody tr\').first()).toBeVisible... That\'s using page.locator directly, which is prohibited? Instruction says never call page.locator, page.getByText... Interact only through page object models. Use only locators and methods declared in model. The model has getRowsCount, hasResults, getRowText. So we can use hasResults.\n\nhasResults waits for first row visible then returns count>0. So we can do const has = await censusPage.hasResults(); await expect(has).toBeTruthy(); But expect on boolean? Could be okay.\n\nAlternatively, we can assert searchInput visible again.\n\nMaybe acceptable.\n\nStep 2: click actions button. After click, palette visible. We can assert downloadOption visible.\n\nCensusSheetPage has downloadOption locator. Use expect(censusPage.downloadOption).toBeVisible({ timeout: 10000 }).\n\nAlso need to ensure action button clicked. clickAzioniButton does wait.\n\nImplementation details:\n\nfunctions file:\n\nimport { expect } from \'@playwright/test\';\nimport { CensusSheetPage } from \'../../models/page_object_models/census_sheet_page.js\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { authenticateUser, openCensusSheetSection } from \'../UC3/UC3_TC1.functions.js\';\n\nexport const preconditionUC3 = async function(page, reporter) {\n  const startTime = new Date().getTime();\n  await authenticateUser(page, null);\n  await openCensusSheetSection(page, null);\n  const executionTime = (new Date().getTime() - startTime)/1000;\n  if (reporter) {\n    reporter.addStep(\'UC3.4_TC1_ID0\', \'Precondizione UC3\', \'Utente autenticato e sezione schede censimento aperta\', \'Precondizione soddisfatta\', true, \'\', executionTime);\n  }\n};\n\nexport const verifyCensusListVisible = async function(page, reporter) {\n  const startTime = new Date().getTime();\n  const censusPage = new CensusSheetPage(page);\n  await expect(censusPage.searchInput).toBeVisible({ timeout: 10000 });\n  const has = await censusPage.hasResults();\n  // assert has\n  // we can assert rows count >0 via expect\n  const count = await censusPage.getRowsCount();\n  // use expect on count? Could just assert first row visible via hasResults already waited.\n  // We\'ll assert count >0\n  // Playwright expect can compare numbers\n  // Use expect(count).toBeGreaterThan(0)\n  // But need to ensure assertion retries? Might be okay.\n  // Let\'s just assert searchInput visible already.\n  const executionTime = (new Date().getTime() - startTime)/1000;\n  if (reporter) {\n    reporter.addStep(\'UC3.4_TC1_ID1\', \'Accedi alla sezione delle schede censimento\', \'La lista delle schede censimento è visibile\', `Lista visibile con ${count} righe`, true, \'\', executionTime);\n  }\n};\n\nexport const clickActionsPalette = async function(page, reporter) {\n  const startTime = new Date().getTime();\n  const censusPage = new CensusSheetPage(page);\n  await censusPage.clickAzioniButton();\n  await expect(censusPage.downloadOption).toBeVisible({ timeout: 10000 });\n  const executionTime = (new Date().getTime() - startTime)/1000;\n  if (reporter) {\n    reporter.addStep(\'UC3.4_TC1_ID2\', \'Clicca sul tasto azioni di una scheda censimento\', \'Viene visualizzata la palette di operazioni disponibili\', \'Palette azioni visibile\', true, \'\', executionTime);\n  }\n};\n\nSpec:\n\nimport { test } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { preconditionUC3, verifyCensusListVisible, clickActionsPalette } from \'./UC3.4_TC1.functions.js\';\n\ntest("UC3.4_TC1 - Visualizzazione azioni disponibili sulla scheda censimento", async ({ page, browserName }) => {\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase("UC3.4_TC1", "Visualizzazione azioni disponibili sulla scheda censimento");\n  await preconditionUC3(page, reporter);\n  await verifyCensusListVisible(page, reporter);\n  await clickActionsPalette(page, reporter);\n  reporter.onTestEnd(test, { status: "passed" });\n});\n\nCheck instructions: Every function that accepts reporter wraps reporter.addStep in if (reporter). Done.\n\nEvery precondition actually executed: yes.\n\nNo expect(page).toHaveURL(function). Good.\n\nIf control belongs to later step, method enters first. OK.\n\nParent import uses \'../UC3/UC3_TC1.functions.js\'. Good.\n\nEvery imported name used. authenticateUser, openCensusSheetSection used.\n\nFirst function performs precondition. Yes.\n\nEvery assertion targets persistent state and uses 10000 timeout. We have expect(censusPage.searchInput).toBeVisible({ timeout: 10000 }) and expect(censusPage.downloadOption).toBeVisible({ timeout: 10000 }). Good.\n\nWe also used expect(count).toBeGreaterThan? Not used. We removed. Might need assertion for list visible. We only assert searchInput visible. Might be enough? Expected list visible. Could assert hasResults. Let\'s add assertion: await expect(censusPage.page.locator...). Can\'t. Use hasResults returns boolean. Could do await expect(await censusPage.hasResults()).toBeTruthy(); But expect on boolean may not retry. Could just assert getRowsCount >0 via expect.\n\nLet\'s add: const count = await censusPage.getRowsCount(); await expect(count).toBeGreaterThan(0); But expect on number is immediate. Might be okay.\n\nBetter to assert first row visible using censusPage.hasResults which waits. Could do await censusPage.hasResults(); then assume true. But need assertion.\n\nWe can do: await expect(censusPage.searchInput).toBeVisible... and also await expect(censusPage.page.locator...). Hmm.\n\nAlternative: Use censusPage.getRowsCount and assert >0 using expect. Might be okay.\n\nLet\'s add assertion: await expect(censusPage.getRowsCount()).toBeGreaterThan(0) but getRowsCount returns promise. Need await.\n\nWe can do: const count = await censusPage.getRowsCount(); await expect(count).toBeGreaterThan(0);\n\nThat\'s an assertion.\n\nAlso need to ensure after search/filter wait for data refresh. Not needed.\n\nPotential issue: clickAzioniButton waits for actionDropdown visible then clicks. After click, downloadOption should be visible. Might need to wait for menu to open. Could be okay.\n\nAlso need to ensure we don\'t call page.locator. We used censusPage.page? No.\n\nWe used censusPage.searchInput etc.\n\nPotential issue: preconditionUC3 calls authenticateUser(page, null) and openCensusSheetSection(page, null). Those functions themselves do assertions and reporter.addStep if reporter. Since we pass null, they won\'t report. Good.\n\nNow final check: Every function accepts reporter wraps reporter.addStep in if (reporter). Yes.\n\nEvery precondition executed. Yes.\n\nNo expect(page).toHaveURL(function). Good.\n\nParent import correct.\n\nEvery imported name used and never declared again. Good.\n\nFirst function performs precondition. Yes.\n\nEvery assertion targets persistent state and uses 10000 timeout. We have two asserts with timeout. The count assertion has no timeout. Might be okay but could add timeout? Expect on number doesn\'t need timeout. Might be fine.\n\nMaybe better to assert rows count via expect(censusPage.getRowsCount()).toBeGreaterThan(0) but that is not retrying. Could use await expect(async () => await censusPage.getRowsCount()).toBeGreaterThan(0). Hmm.\n\nSimplify: Use await expect(censusPage.searchInput).toBeVisible and also await expect(censusPage.downloadOption).toBeVisible. For list visible, searchInput visible implies page loaded. Might be acceptable.\n\nThe expected: La lista delle schede censimento è visibile. Could assert hasResults. Let\'s do:\n\nconst has = await censusPage.hasResults();\nawait expect(has).toBeTruthy();\n\nBut expect on boolean is immediate.\n\nMaybe acceptable.\n\nAlternative: Use censusPage.getRowsCount and assert >0 with expect.\n\nI\'ll keep as is but add assertion for count >0.\n\nLet\'s update verifyCensusListVisible:\n\nconst count = await censusPage.getRowsCount();\nawait expect(count).toBeGreaterThan(0);\n\nPlaywright expect can handle number.\n\nNow final output.\n\nFile names: UC3.4_TC1.functions.js and UC3.4_TC1.spec.js\n\nNote dot in filename is okay? Might be okay. Could be UC3_4_TC1? Test case ID is UC3.4_TC1. Use exactly that.\n\nOutput format: one markdown code block per file with file name on its own line.\n\nLet\'s produce final answer.'}, 'done': True, 'done_reason': 'stop', 'total_duration': 125365020259, 'load_duration': 4460436864, 'prompt_eval_count': 12428, 'prompt_eval_duration': 3622827000, 'eval_count': 5718, 'eval_duration': 117163033000}
+2026-12-09 05:40:26,618 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/ps "HTTP/1.1 200 OK"
+2026-12-09 05:40:26,619 - test_code_generator.llm_client.ollama_client - INFO - Model muse-glimmer loaded with None% in VRAM (100 = no CPU offload)
+2026-12-09 05:40:26,643 - __main__ - INFO - Generated code for test case UC3.4_TC1
+2026-12-09 05:40:26,643 - test_code_generator.repair.javascript_code_repair - INFO - Extracting JavaScript code blocks
+2026-12-09 05:40:26,644 - __main__ - INFO - Successfully processed test case UC3.4_TC1
+2026-12-09 05:40:26,650 - __main__ - INFO - Completed processing use case: UC3.4
+2026-12-09 05:40:26,650 - __main__ - INFO - Orchestrator execution completed
+2026-12-09 05:40:26,654 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 05:40:26,666 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: muse-glimmer (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 05:40:26,668 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/generate "HTTP/1.1 200 OK"
+2026-12-09 05:40:26,668 - test_code_generator.llm_client.ollama_client - INFO - Model muse-glimmer released

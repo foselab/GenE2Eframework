@@ -1,0 +1,265 @@
+2026-12-09 04:18:22,176 - __main__ - INFO - Orchestrator initialized
+2026-12-09 04:18:22,176 - __main__ - INFO - Starting orchestrator - use_case: UC5, test_cases: ['UC5_TC1'], model: muse-glimmer, config: zero_shot, processing_type: single
+2026-12-09 04:18:22,176 - __main__ - INFO - Loaded dependency graph from ./input_files/include_graph/include_graph.json
+2026-12-09 04:18:22,177 - __main__ - INFO - Loaded page object models from ./input_files/pom
+2026-12-09 04:18:22,177 - __main__ - INFO - Processing use case: UC5 (type: single)
+2026-12-09 04:18:22,177 - __main__ - INFO - Found 1 dependencies for use case UC5
+2026-12-09 04:18:22,177 - __main__ - INFO - Base test case ID already defined for dependency UC1: UC1_TC1
+2026-12-09 04:18:22,177 - __main__ - INFO - Read functions code for UC1 - UC1_TC1
+2026-12-09 04:18:22,177 - __main__ - INFO - Read spec code for UC1 - UC1_TC1
+2026-12-09 04:18:22,177 - test_code_generator.prompt_builder.prompt_builder - INFO - Test parameters loaded from path: ./input_files/parameters/test_parameters.env
+2026-12-09 04:18:22,177 - test_code_generator.prompt_builder.prompt_builder - INFO - Test reporter loaded from path: ./input_files/reporter_minimal.js
+2026-12-09 04:18:22,177 - test_code_generator.prompt_builder.prompt_builder - INFO - Previous code section loaded from path: ./prompts/general/single/zero_shot/previous_code_section.md
+2026-12-09 04:18:22,177 - test_code_generator.prompt_builder.prompt_builder - INFO - Prompt built: 
+ROLE: system
+You are a senior test automation engineer, expert in JavaScript end-to-end testing with Playwright.
+
+You generate only code that runs as it is: no placeholders, no invented selectors, no invented functions. You follow the page object model strictly and you respect every rule of the prompt.
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+File: navbar_page.js
+export class NavbarPage {
+  constructor(page) {
+    const italianoFlagLink = ' Lingua Italiano flag';
+    const ingleseFlagLink = 'flag Inglese';
+
+    this.page = page;
+
+    this.userIcon = page.locator('#kt_header_user_menu_toggle');
+    this.languageMenu = page.locator('.menu-item:has(a.link_lang) > a.menu-link').first();
+    this.englishLanguageSelection = page.locator('a.link_lang[href$="/language/en"]');
+    this.italianLanguageSelection = page.locator('a.link_lang[href$="/language/it"]');
+    this.logoutSelection = page.getByRole('link', { name: ' Logout' });
+  }
+
+  async waitForUserMenu() {
+    await this.userIcon.waitFor({ state: 'visible', timeout: 20000 });
+  }
+
+  async clickUserIcon() {
+    await this.userIcon.waitFor({ state: 'visible', timeout: 15000 });
+    await this.userIcon.click();
+  }
+
+  async openLanguageMenu() {
+    if (await this.italianLanguageSelection.isVisible()) {
+      return;
+    }
+    if (!(await this.languageMenu.isVisible())) {
+      await this.userIcon.waitFor({ state: 'visible', timeout: 15000 });
+      await this.userIcon.click();
+    }
+    await this.languageMenu.hover();
+  }
+
+  async isItalianActive() {
+    const cls = await this.italianLanguageSelection.getAttribute('class');
+    return (cls || '').includes('active');
+  }
+
+  async selectItalianLanguage() {
+    await this.openLanguageMenu();
+    await this.italianLanguageSelection.click();
+  }
+
+  async selectEnglishLanguage() {
+    await this.openLanguageMenu();
+    await this.englishLanguageSelection.click();
+  }
+
+  async isEnglishLanguageSelected() {
+    const cls = await this.englishLanguageSelection.getAttribute('class');
+    return (cls || '').includes('active');
+  }
+
+  async clickLogout() {
+    await this.logoutSelection.click();
+  }
+}
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+When the test case has a step, a precondition or a postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown as '// File: <use case>/<file name>' and lives in the folder of its use case: import it as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js'. Import only names that are exported there, and never import a file without calling it. The functions below are the available parent functions. If no shown function performs authentication, use the login page object model before the step. Never copy a placeholder or a comment-only function.
+
+```javascript
+// File: UC1/UC1_TC1.functions.js
+import { expect } from '@playwright/test';
+
+import { LoginPage } from '../../models/page_object_models/login_page.js';
+
+import { NavbarPage } from '../../models/page_object_models/navbar_page.js';
+
+export const ensureNotAuthenticated = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.open();
+  await expect(loginPage.loginLink).toBeVisible({ timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('User is not authenticated, login link is visible', true);
+  }
+};
+
+export const insertCredentials = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.clickLoginLink();
+  await loginPage.emailInput.waitFor({ state: 'visible', timeout: 15000 });
+  await loginPage.fillEmail(process.env.EMAIL);
+  await loginPage.fillPassword(process.env.PASSWORD);
+  await expect(loginPage.emailInput).toHaveValue(process.env.EMAIL, { timeout: 10000 });
+  await expect(loginPage.passwordInput).toHaveValue(process.env.PASSWORD, { timeout: 10000 });
+  if (reporter) {
+    reporter.addStep(`Credentials inserted for ${process.env.EMAIL}`, true);
+  }
+};
+
+export const clickLogin = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.loginButton.waitFor({ state: 'visible', timeout: 15000 });
+  await loginPage.clickLoginButton();
+  await loginPage.waitForAuthentication();
+  const navbarPage = new NavbarPage(page);
+  await expect(navbarPage.userIcon).toBeVisible({ timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('Login button clicked, user authenticated', true);
+  }
+};
+
+export const verifySuccess = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await expect(loginPage.errorNotification).toBeHidden({ timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('No error notification visible, authentication successful', true);
+  }
+};
+// File: UC1/UC1_TC1.spec.js
+import { test } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { ensureNotAuthenticated, insertCredentials, clickLogin, verifySuccess } from './UC1_TC1.functions.js';
+
+test('UC1_TC1 - Login con credenziali valide', async ({ page }, testInfo) => {
+  const browserName = testInfo.project.name;
+  const reporter = new TestResultReporter();
+  reporter.setBrowserName(browserName);
+  reporter.setTestCase('UC1_TC1', 'Login con credenziali valide');
+  await ensureNotAuthenticated(page, reporter);
+  await insertCredentials(page, reporter);
+  await clickLogin(page, reporter);
+  await verifySuccess(page, reporter);
+  reporter.onTestEnd(testInfo, { status: 'passed' });
+});
+```
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC5_TC1
+Title: Selezione lingua italiana
+Use Case ID: UC5
+Priority: Alta
+Type: Positivo
+Preconditions: UC1
+Postconditions: L’utente visualizza il portale con la lingua selezionata
+Test Steps:
+  1. Step: Accedi al portale e clicca sul proprio nome utente in alto a destra
+Expected: Il menù appare correttamente
+  2. Step: Seleziona la lingua italiana dal menù a tendina
+Expected: La selezione viene accettata
+  3. Step: Verifica che dopo il ricaricamento della pagina, il portale sia visualizzato in italiano
+Expected: Il portale è completamente tradotto in italiano
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+2026-12-09 04:18:22,182 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 04:18:22,197 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: muse-glimmer (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 04:20:21,387 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2026-12-09 04:20:21,388 - test_code_generator.llm_client.ollama_client - INFO - {'model': 'muse-glimmer', 'created_at': '2026-12-09T04:20:21.38732927Z', 'message': {'role': 'assistant', 'content': "### UC5_TC1.functions.js\n```javascript\nimport { expect } from '@playwright/test';\nimport { NavbarPage } from '../../models/page_object_models/navbar_page.js';\nimport { ensureNotAuthenticated, insertCredentials, clickLogin, verifySuccess } from '../UC1/UC1_TC1.functions.js';\n\nexport const ensureAuthenticated = async (page, reporter) => {\n  await ensureNotAuthenticated(page, null);\n  await insertCredentials(page, null);\n  await clickLogin(page, null);\n  await verifySuccess(page, null);\n  if (reporter) {\n    reporter.addStep('Precondition UC1 satisfied: user authenticated', true);\n  }\n};\n\nexport const clickUserIcon = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.waitForUserMenu();\n  await navbarPage.clickUserIcon();\n  await expect(navbarPage.languageMenu).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep('User menu opened, language menu is visible', true);\n  }\n};\n\nexport const selectItalianLanguage = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.selectItalianLanguage();\n  await expect(page).toHaveURL(/\\/language\\/it/, { timeout: 10000 });\n  if (reporter) {\n    reporter.addStep('Italian language selected, URL contains /language/it', true);\n  }\n};\n\nexport const verifyItalianPortal = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.waitForUserMenu();\n  await navbarPage.openLanguageMenu();\n  await expect(navbarPage.italianLanguageSelection).toHaveAttribute('class', /active/, { timeout: 10000 });\n  if (reporter) {\n    reporter.addStep('Portal is displayed in Italian, Italian language is active', true);\n  }\n};\n```\n\n### UC5_TC1.spec.js\n```javascript\nimport { test } from '@playwright/test';\nimport TestResultReporter from '../../models/test-result-reporter.js';\nimport { ensureAuthenticated, clickUserIcon, selectItalianLanguage, verifyItalianPortal } from './UC5_TC1.functions.js';\n\ntest('UC5_TC1 - Selezione lingua italiana', async ({ page }, testInfo) => {\n  const browserName = testInfo.project.name;\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase('UC5_TC1', 'Selezione lingua italiana');\n  await ensureAuthenticated(page, reporter);\n  await clickUserIcon(page, reporter);\n  await selectItalianLanguage(page, reporter);\n  await verifyItalianPortal(page, reporter);\n  reporter.onTestEnd(testInfo, { status: 'passed' });\n});\n```", 'thinking': 'Generate complete runnable Playwright test in JavaScript for test case.\n\nTest Case ID: UC5_TC1\nTitle: Selezione lingua italiana\nUse Case ID: UC5\nPriority: Alta\nType: Positivo\nPreconditions: UC1\nPostconditions: L’utente visualizza il portale con la lingua selezionata\nTest Steps:\n1. Step: Accedi al portale e clicca sul proprio nome utente in alto a destra\nExpected: Il menù appare correttamente\n2. Step: Seleziona la lingua italiana dal menù a tendina\nExpected: La selezione viene accettata\n3. Step: Verifica che dopo il ricaricamento della pagina, il portale sia visualizzato in italiano\nExpected: Il portale è completamente tradotto in italiano\n\nWe need to use page object models. Only navbar_page.js provided. Also need login page object model? The existing code uses LoginPage from \'../../models/page_object_models/login_page.js\'. We need to import it.\n\nPreconditions: UC1. So we need to reuse functions from UC1. Which functions? Precondition UC1. Likely need authentication. Existing code for UC1_TC1.functions.js has ensureNotAuthenticated, insertCredentials, clickLogin, verifySuccess. Precondition UC1 probably means user is logged in. We can reuse functions to login. The instruction: When test case has step, precondition or postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown as \'// File: <use case>/<file name>\' and lives in folder of its use case: import it as \'../UC<Y>/UC<Y>_TC<Z>.functions.js\', never as \'./UC<Y>_TC<Z>.functions.js\'. Import only names that are exported there, and never import a file without calling it. The functions below are the available parent functions. If no shown function performs authentication, use the login page object model before the step.\n\nWe have UC1_TC1.functions.js exported functions: ensureNotAuthenticated, insertCredentials, clickLogin, verifySuccess.\n\nPrecondition UC1: likely need to be authenticated. We can call ensureNotAuthenticated? That ensures not authenticated. Hmm.\n\nBetter to perform login using those functions. The instruction: If precondition is a login, use login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write login form markup...\n\nBut also says when precondition names a use case, reuse functions shown in existing code: import them from parent use case folder as \'../UC<Y>/UC<Y>_TC<Z>.functions.js\', never as \'./...\', and call them with null as second argument.\n\nSo we need to import from \'../UC1/UC1_TC1.functions.js\' and call functions with null reporter. Which functions to call? Probably ensureNotAuthenticated, insertCredentials, clickLogin, verifySuccess. That sequence authenticates.\n\nBut instruction 3: When precondition is a login, use login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write login form markup...\n\nConflict? The instruction says if precondition names a use case, reuse functions. The functions below are available parent functions. If no shown function performs authentication, use login page object model before step. Never copy placeholder.\n\nThe UC1_TC1.functions.js does perform authentication via insertCredentials and clickLogin. So we can reuse those.\n\nBut instruction 3 also says: If precondition is a login, use login page object model: await loginPage.login(...). Hmm.\n\nMaybe we need to follow both: reuse functions, but those functions themselves use login page object model. That\'s okay.\n\nThe first function of spec must call precondition (parent function or login) before any other step: never start from element of page that was not opened.\n\nSo we need functions file UC5_TC1.functions.js with exports for steps.\n\nSteps:\n1. Accedi al portale e clicca sul proprio nome utente in alto a destra\nExpected: Il menù appare correttamente\n\nWe need to click user icon. Use NavbarPage. Wait for user menu? The step says access portal and click own name user top right. Precondition already logged in. So we need to click user icon. Then expect menu appears correctly. How to assert menu appears? NavbarPage has languageMenu locator. Could assert languageMenu is visible? Or userIcon? The menu appears. Maybe we can assert languageMenu is visible after click? The openLanguageMenu method does hover. Hmm.\n\nStep 1: click user icon. Expected menu appears correctly. We can assert userIcon is visible? Or maybe after click, languageMenu becomes visible? The NavbarPage has method clickUserIcon which waits for userIcon visible then clicks. Also waitForUserMenu.\n\nWe can create function step1_clickUserIcon(page, reporter). It should first ensure user is authenticated? Precondition already done.\n\nBut spec first function must call precondition. So we can have a function ensureAuthenticated(page, reporter) that calls parent functions with null reporter? Or we can have first step be precondition.\n\nBetter design: functions file exports:\n- ensureAuthenticated (calls parent functions with null)\n- step1_clickUserIcon\n- step2_selectItalianLanguage\n- step3_verifyItalianActive\n\nSpec will call ensureAuthenticated(page, reporter) then step1... etc.\n\nBut instruction: The first function of the spec must call the precondition (parent function or login) before any other step. So first call in spec should be precondition.\n\nWe can have ensureAuthenticated call parent functions with null reporter. That satisfies.\n\nAlternatively we could directly call parent functions in spec. But spec should call functions exported from functions file. The functions file contains steps of current test case. Precondition may be separate.\n\nSimplify: In functions file, export const precondition = async (page, reporter) => { ... call parent functions with null ... } Then spec calls precondition(page, reporter). Then steps.\n\nBut instruction says every function that accepts reporter must wrap reporter.addStep in if (reporter). So we need to ensure.\n\nAlso need to import TestResultReporter? No, in functions file we just need page object models and parent functions.\n\nWe need to import NavbarPage from \'../../models/page_object_models/navbar_page.js\'.\n\nAlso need LoginPage? Might not need if using parent functions.\n\nParent functions import: from \'../UC1/UC1_TC1.functions.js\' import { ensureNotAuthenticated, insertCredentials, clickLogin, verifySuccess }.\n\nWe need to call them with null as second argument.\n\nSequence for authentication:\nensureNotAuthenticated(page, null)\ninsertCredentials(page, null)\nclickLogin(page, null)\nverifySuccess(page, null)\n\nBut ensureNotAuthenticated opens login page. Might need base URL? The loginPage.open() probably navigates to E2E_LOGIN_URL? Not sure.\n\nWe also need to ensure page is opened? The loginPage.open() likely opens login URL.\n\nAfter authentication, we have userIcon visible.\n\nStep1: click user icon. Expected menu appears correctly.\n\nWe can do:\nconst navbarPage = new NavbarPage(page);\nawait navbarPage.waitForUserMenu();\nawait navbarPage.clickUserIcon();\nawait expect(navbarPage.languageMenu).toBeVisible({ timeout: 10000 }); // menu appears\n\nBut languageMenu locator is \'.menu-item:has(a.link_lang) > a.menu-link\'. Might be visible after click? Could also assert userIcon is visible? Hmm.\n\nBetter to assert languageMenu is visible.\n\nStep2: Seleziona la lingua italiana dal menù a tendina\nExpected: La selezione viene accettata\n\nWe can call navbarPage.selectItalianLanguage(). That opens language menu and clicks italian selection.\n\nAfter click, page will reload? Possibly navigation. Need to wait for page to reload. The selectItalianLanguage clicks link. Might cause navigation. We need to assert selection accepted. Could assert isItalianActive() after reload? But after click, page reloads. We need to wait for navigation.\n\nThe NavbarPage.selectItalianLanguage does openLanguageMenu then click. No wait for navigation.\n\nWe can after click, wait for page to have URL? Or wait for italian language selection to be active? The isItalianActive checks class includes active. After reload, it should be active.\n\nBut step 3 verifies after reload portal is in Italian.\n\nStep3: Verifica che dopo il ricaricamento della pagina, il portale sia visualizzato in italiano\nExpected: Il portale è completamente tradotto in italiano\n\nWe can assert isItalianActive() returns true. Or maybe check language selection active.\n\nThe NavbarPage has isItalianActive() method which checks class of italianLanguageSelection includes \'active\'.\n\nAlso isEnglishLanguageSelected.\n\nWe can assert await expect(navbarPage.isItalianActive()).toBeTruthy()? But need assertion with expect. Could do const active = await navbarPage.isItalianActive(); await expect(active).toBeTruthy(); But better to use expect with locator? Could check class attribute.\n\nSimpler: await expect(navbarPage.italianLanguageSelection).toHaveAttribute(\'class\', /active/, { timeout: 10000 })? Might be more robust.\n\nBut instruction says use methods exposed. isItalianActive returns boolean. We can assert via expect.\n\nAlso need to ensure after selection, page reloads. Maybe we need to wait for navigation. Could do await page.waitForLoadState(\'networkidle\').\n\nAlso need to verify portal is completely translated in Italian. Could check that Italian language selection is active. That\'s proxy.\n\nMaybe also check URL contains /language/it? The link href ends with /language/it. After selection, page may reload to Italian version. Could assert page URL contains /it? Not sure.\n\nWe can assert isItalianActive() true.\n\nAlso step 2 expected selection accepted. Could assert after click, page URL contains /language/it or Italian active.\n\nLet\'s design functions:\n\nexport const ensureAuthenticated = async (page, reporter) => {\n  const { ensureNotAuthenticated, insertCredentials, clickLogin, verifySuccess } = ... but we imported at top.\n\n  await ensureNotAuthenticated(page, null);\n  await insertCredentials(page, null);\n  await clickLogin(page, null);\n  await verifySuccess(page, null);\n  if (reporter) {\n    reporter.addStep(\'User authenticated via UC1 precondition\', true);\n  }\n}\n\nBut ensureNotAuthenticated etc already add steps if reporter passed. We passed null, so no steps.\n\nStep1:\nexport const clickUserIcon = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.waitForUserMenu();\n  await navbarPage.clickUserIcon();\n  // assert menu appears\n  await expect(navbarPage.languageMenu).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'User menu opened, language menu visible\', true);\n  }\n}\n\nStep2:\nexport const selectItalianLanguage = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.selectItalianLanguage();\n  // wait for navigation\n  await page.waitForLoadState(\'networkidle\');\n  // assert selection accepted: Italian active\n  const active = await navbarPage.isItalianActive();\n  await expect(active).toBeTruthy();\n  if (reporter) {\n    reporter.addStep(\'Italian language selected and active\', true);\n  }\n}\n\nStep3:\nexport const verifyItalianPortal = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  // ensure still active\n  await navbarPage.waitForUserMenu();\n  // maybe open menu to ensure visible\n  await navbarPage.openLanguageMenu();\n  const active = await navbarPage.isItalianActive();\n  await expect(active).toBeTruthy();\n  // also maybe check URL contains /it ?\n  // Could assert page URL contains /it? Not sure.\n  if (reporter) {\n    reporter.addStep(\'Portal displayed in Italian after reload\', true);\n  }\n}\n\nBut step 3 says verify after reload page is in Italian. We already waited after selection. Might be duplicate.\n\nAlternative: step2 just selects, step3 verifies.\n\nMaybe step2 should just select, assert selection accepted (maybe click succeeded). Step3 verifies active.\n\nLet\'s adjust: step2 selects language, assert click succeeded by waiting for navigation and maybe URL change. Step3 verifies Italian active.\n\nImplementation details: Need imports.\n\nFile UC5_TC1.functions.js:\nimport { expect } from \'@playwright/test\';\nimport { NavbarPage } from \'../../models/page_object_models/navbar_page.js\';\nimport { ensureNotAuthenticated, insertCredentials, clickLogin, verifySuccess } from \'../UC1/UC1_TC1.functions.js\';\n\nExport functions.\n\nSpec file UC5_TC1.spec.js:\nimport { test } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { ensureAuthenticated, clickUserIcon, selectItalianLanguage, verifyItalianPortal } from \'./UC5_TC1.functions.js\';\n\ntest(\'UC5_TC1 - Selezione lingua italiana\', async ({ page }, testInfo) => {\n  const browserName = testInfo.project.name;\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase(\'UC5_TC1\', \'Selezione lingua italiana\');\n  await ensureAuthenticated(page, reporter);\n  await clickUserIcon(page, reporter);\n  await selectItalianLanguage(page, reporter);\n  await verifyItalianPortal(page, reporter);\n  reporter.onTestEnd(testInfo, { status: \'passed\' });\n});\n\nNeed to ensure ensureAuthenticated uses reporter? It may add step.\n\nPotential issues: ensureNotAuthenticated opens login page via loginPage.open(). That may navigate to E2E_LOGIN_URL? Might need base URL? Probably fine.\n\nAlso need to ensure we don\'t call reporter.addStep unconditionally. We wrap.\n\nAlso need to ensure every assertion uses timeout 10000. We used expect(...).toBeVisible({ timeout: 10000 }). Good.\n\nFor expect(active).toBeTruthy() default timeout 5s. Might need timeout 10000. Could do await expect(async () => { ... }).toBeTruthy({ timeout: 10000 })? Simpler: use expect(navbarPage.italianLanguageSelection).toHaveAttribute(\'class\', /active/, { timeout: 10000 }). That uses locator.\n\nLet\'s use locator assertion.\n\nNavbarPage.italianLanguageSelection is locator a.link_lang[href$="/language/it"].\n\nWe can assert class includes active via toHaveAttribute.\n\nawait expect(navbarPage.italianLanguageSelection).toHaveAttribute(\'class\', /active/, { timeout: 10000 });\n\nThat is better.\n\nAlso for menu visible: await expect(navbarPage.languageMenu).toBeVisible({ timeout: 10000 });\n\nAlso need to ensure after clickUserIcon, menu appears. Might need to wait for languageMenu visible.\n\nPotential issue: openLanguageMenu method checks if italianLanguageSelection is visible, returns early. Might be okay.\n\nAlso need to ensure we don\'t import unused names.\n\nAlso need to ensure we import expect in functions file.\n\nAlso need to ensure we don\'t call page.locator etc.\n\nAlso need to ensure we don\'t use page.waitForTimeout.\n\nAlso need to ensure we use process.env for parameters? Not needed here.\n\nPotential nuance: Precondition UC1 might mean user already authenticated, not need to login again? But instruction says precondition must be executed. Using parent functions is okay.\n\nAlternative interpretation: Precondition UC1 means we should reuse functions from UC1_TC1, but maybe just call ensureAuthenticated? Could also call a function that ensures login. The existing functions ensureNotAuthenticated then insertCredentials then clickLogin then verifySuccess. That\'s a full login flow.\n\nMight be okay.\n\nPotential issue: ensureNotAuthenticated opens login page, but if we are already logged in from previous test? Might be okay.\n\nAlso need to ensure we import TestResultReporter correctly.\n\nAlso need to ensure file names exactly UC5_TC1.functions.js and UC5_TC1.spec.js.\n\nOutput format: one markdown code block per file, with file name on its own line immediately before block.\n\nLet\'s produce final output.\n\nCheck final check items:\n\n* Every function that accepts reporter wraps reporter.addStep in if (reporter). Yes.\n\n* Every precondition is actually executed; no empty function. Yes.\n\n* No expect(page).toHaveURL(function) present. We don\'t use.\n\n* If control belongs to later step, method that enters that step is called first. We call clickUserIcon before language menu.\n\n* Every parent import uses \'../UC<Y>/UC<Y>_TC<Z>.functions.js\'; every POM import uses \'../../models/page_object_models/<file>.js\'. Yes.\n\n* Every imported name is used and never declared again. EnsureNotAuthenticated etc used.\n\n* First function of every test performs login or parent precondition. First call is ensureAuthenticated which does login.\n\n* A download is one click... not relevant.\n\n* Every assertion targets persistent state and uses 10000 timeout. We used 10000 for visibility and attribute. For expect(active) we changed to attribute.\n\n* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.\n\nPotential improvements: In ensureAuthenticated, we might want to pass reporter to parent functions? Instruction says call them with null as second argument. So we pass null.\n\nBut we also want to add step after authentication. That\'s fine.\n\nPotential issue: ensureNotAuthenticated calls loginPage.open() which may navigate to login page. Then insertCredentials clicks login link etc. Might need to wait for page load.\n\nAlso need to ensure we import expect in functions file.\n\nAlso need to ensure we don\'t use page.waitForLoadState without action? It\'s okay.\n\nMaybe step2 selectItalianLanguage should also assert selection accepted. Could assert that italianLanguageSelection is visible? Hmm.\n\nAlternative: After selectItalianLanguage, we could assert page URL contains /language/it? Could use expect(page).toHaveURL(/\\/language\\/it/). That would be persistent. Might be better.\n\nThe NavbarPage.selectItalianLanguage clicks link href$="/language/it". So URL will change to .../language/it. Could assert URL.\n\nLet\'s do that: after click, await expect(page).toHaveURL(/\\/language\\/it/, { timeout: 10000 }). That asserts selection accepted.\n\nThen step3 verify Italian active.\n\nLet\'s implement step2:\nawait navbarPage.selectItalianLanguage();\nawait expect(page).toHaveURL(/\\/language\\/it/, { timeout: 10000 });\nif reporter...\n\nStep3:\nawait navbarPage.waitForUserMenu();\nawait navbarPage.openLanguageMenu();\nawait expect(navbarPage.italianLanguageSelection).toHaveAttribute(\'class\', /active/, { timeout: 10000 });\n\nThat satisfies.\n\nAlso step1: after clickUserIcon, we might want to assert languageMenu visible. Could also assert userIcon visible? Already.\n\nPotential issue: clickUserIcon waits for userIcon visible then clicks. After click, menu appears. languageMenu may be visible.\n\nOk.\n\nEdge: openLanguageMenu method checks if italianLanguageSelection is visible, returns early. If we just selected Italian, it may be visible. That\'s fine.\n\nNow produce final code.\n\nMake sure imports correct.\n\nFile UC5_TC1.functions.js:\n\nimport { expect } from \'@playwright/test\';\nimport { NavbarPage } from \'../../models/page_object_models/navbar_page.js\';\nimport { ensureNotAuthenticated, insertCredentials, clickLogin, verifySuccess } from \'../UC1/UC1_TC1.functions.js\';\n\nexport const ensureAuthenticated = async (page, reporter) => {\n  await ensureNotAuthenticated(page, null);\n  await insertCredentials(page, null);\n  await clickLogin(page, null);\n  await verifySuccess(page, null);\n  if (reporter) {\n    reporter.addStep(\'Precondition UC1 satisfied: user authenticated\', true);\n  }\n};\n\nexport const clickUserIcon = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.waitForUserMenu();\n  await navbarPage.clickUserIcon();\n  await expect(navbarPage.languageMenu).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'User menu opened, language menu is visible\', true);\n  }\n};\n\nexport const selectItalianLanguage = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.selectItalianLanguage();\n  await expect(page).toHaveURL(/\\/language\\/it/, { timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'Italian language selected, URL contains /language/it\', true);\n  }\n};\n\nexport const verifyItalianPortal = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.waitForUserMenu();\n  await navbarPage.openLanguageMenu();\n  await expect(navbarPage.italianLanguageSelection).toHaveAttribute(\'class\', /active/, { timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'Portal is displayed in Italian, Italian language is active\', true);\n  }\n};\n\nSpec file:\n\nimport { test } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { ensureAuthenticated, clickUserIcon, selectItalianLanguage, verifyItalianPortal } from \'./UC5_TC1.functions.js\';\n\ntest(\'UC5_TC1 - Selezione lingua italiana\', async ({ page }, testInfo) => {\n  const browserName = testInfo.project.name;\n  const reporter = new TestResultReporter();\n  reporter.setBrowserName(browserName);\n  reporter.setTestCase(\'UC5_TC1\', \'Selezione lingua italiana\');\n  await ensureAuthenticated(page, reporter);\n  await clickUserIcon(page, reporter);\n  await selectItalianLanguage(page, reporter);\n  await verifyItalianPortal(page, reporter);\n  reporter.onTestEnd(testInfo, { status: \'passed\' });\n});\n\nCheck imports: TestResultReporter path \'../../models/test-result-reporter.js\' correct.\n\nPotential issue: ensureAuthenticated uses parent functions which themselves use LoginPage and NavbarPage. Might need to ensure page is at correct URL. Might be fine.\n\nAlso need to ensure we don\'t call reporter.addStep unconditionally. We wrapped.\n\nAll good.\n\nPotential nuance: The instruction says "When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup..." This conflicts with reusing parent functions. But parent functions use login page object model internally. Might be okay.\n\nAlternative interpretation: Precondition UC1 means we should reuse functions from UC1, but maybe we should just call ensureAuthenticated which uses those functions. That\'s fine.\n\nAnother nuance: The first function of spec must call precondition before any other step. We do.\n\nAlso need to ensure we don\'t import a name and declare again. No.\n\nPotential issue: The NavbarPage.openLanguageMenu method checks if italianLanguageSelection is visible, returns early. If we call openLanguageMenu after selection, it may return early without hovering. That\'s fine.\n\nAlso need to ensure we wait for user menu before click. Already.\n\nPotential issue: After selectItalianLanguage, page navigates, userIcon may disappear? Might need to wait for user menu again. In verifyItalianPortal we waitForUserMenu.\n\nOk.\n\nEdge: The step 1 says "Accedi al portale e clicca sul proprio nome utente in alto a destra". Accedi al portale maybe means navigate to portal? Precondition already logged in, so portal is accessed.\n\nMaybe we need to open home URL? Could be okay.\n\nPotential improvement: After authentication, we might need to navigate to home? The login flow may redirect to home.\n\nOk.\n\nNow produce final output with two code blocks.\n\nMake sure file name lines exactly as required: ### <file name>\n\nProbably ### UC5_TC1.functions.js\n\nAnd ### UC5_TC1.spec.js\n\nOutput only valid JavaScript code, no explanations.\n\nLet\'s produce.'}, 'done': True, 'done_reason': 'stop', 'total_duration': 119156771745, 'load_duration': 4452485721, 'prompt_eval_count': 3637, 'prompt_eval_duration': 1106909000, 'eval_count': 5585, 'eval_duration': 113568525000}
+2026-12-09 04:20:21,389 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/ps "HTTP/1.1 200 OK"
+2026-12-09 04:20:21,389 - test_code_generator.llm_client.ollama_client - INFO - Model muse-glimmer loaded with None% in VRAM (100 = no CPU offload)
+2026-12-09 04:20:21,413 - __main__ - INFO - Generated code for test case UC5_TC1
+2026-12-09 04:20:21,413 - test_code_generator.repair.javascript_code_repair - INFO - Extracting JavaScript code blocks
+2026-12-09 04:20:21,414 - __main__ - INFO - Successfully processed test case UC5_TC1
+2026-12-09 04:20:21,420 - __main__ - INFO - Completed processing use case: UC5
+2026-12-09 04:20:21,420 - __main__ - INFO - Orchestrator execution completed
+2026-12-09 04:20:21,423 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 04:20:21,436 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: muse-glimmer (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 04:20:21,438 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/generate "HTTP/1.1 200 OK"
+2026-12-09 04:20:21,438 - test_code_generator.llm_client.ollama_client - INFO - Model muse-glimmer released

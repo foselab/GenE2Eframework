@@ -1,0 +1,36 @@
+import { expect } from '@playwright/test';
+
+import { SidebarPage } from '../../models/page_object_models/sidebar_page.js';
+
+import { fillCredentials, clickLoginButton, verifySuccess } from '../UC1/UC1_TC1.functions.js';
+
+export const loginAndVerifyHome = async function (page, reporter) {
+    const startTime = new Date().getTime();
+
+    await fillCredentials(page, null);
+    await clickLoginButton(page, null);
+    await verifySuccess(page, null);
+
+    const sidebarPage = new SidebarPage(page);
+    await page.waitForLoadState('networkidle');
+    await expect(sidebarPage.dashboardLink).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC2_TC1_ID1', 'Accedi alla piattaforma come utente registrato', 'La home page della piattaforma è visibile', 'Sidebar con link dashboard visibile dopo il login', true, '', executionTime);
+    }
+};
+
+export const navigateToDashboard = async function (page, reporter) {
+    const startTime = new Date().getTime();
+    const sidebarPage = new SidebarPage(page);
+
+    await sidebarPage.clickDashboardLink();
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(process.env.E2E_DASHBOARD_URL, { timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC2_TC1_ID2', 'Seleziona la voce di menù relativa alla dashboard', 'La sezione della dashboard si apre correttamente', 'URL della dashboard raggiunto', true, '', executionTime);
+    }
+};

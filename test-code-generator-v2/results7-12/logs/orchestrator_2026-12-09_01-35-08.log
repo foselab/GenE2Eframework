@@ -1,0 +1,268 @@
+2026-12-09 01:35:08,962 - __main__ - INFO - Orchestrator initialized
+2026-12-09 01:35:08,962 - __main__ - INFO - Starting orchestrator - use_case: UC6, test_cases: ['UC6_TC1'], model: qwen3.8:27b, config: zero_shot, processing_type: single
+2026-12-09 01:35:08,962 - __main__ - INFO - Loaded dependency graph from ./input_files/include_graph/include_graph.json
+2026-12-09 01:35:08,962 - __main__ - INFO - Loaded page object models from ./input_files/pom
+2026-12-09 01:35:08,962 - __main__ - INFO - Processing use case: UC6 (type: single)
+2026-12-09 01:35:08,962 - __main__ - INFO - Found 1 dependencies for use case UC6
+2026-12-09 01:35:08,962 - __main__ - INFO - Base test case ID already defined for dependency UC1: UC1_TC1
+2026-12-09 01:35:08,962 - __main__ - INFO - Read functions code for UC1 - UC1_TC1
+2026-12-09 01:35:08,962 - __main__ - INFO - Read spec code for UC1 - UC1_TC1
+2026-12-09 01:35:08,963 - test_code_generator.prompt_builder.prompt_builder - INFO - Test parameters loaded from path: ./input_files/parameters/test_parameters.env
+2026-12-09 01:35:08,963 - test_code_generator.prompt_builder.prompt_builder - INFO - Test reporter loaded from path: ./input_files/reporter_minimal.js
+2026-12-09 01:35:08,963 - test_code_generator.prompt_builder.prompt_builder - INFO - Previous code section loaded from path: ./prompts/general/single/zero_shot/previous_code_section.md
+2026-12-09 01:35:08,963 - test_code_generator.prompt_builder.prompt_builder - INFO - Prompt built: 
+ROLE: system
+You are a senior test automation engineer, expert in JavaScript end-to-end testing with Playwright.
+
+You generate only code that runs as it is: no placeholders, no invented selectors, no invented functions. You follow the page object model strictly and you respect every rule of the prompt.
+------------------------------------------------------------------
+ROLE: user
+# Task
+
+Generate a complete, runnable Playwright test in JavaScript for the test case provided at the end of this conversation. Follow every instruction below.
+
+## Page object models
+
+Use only these page object models for interacting with the DOM:
+
+```javascript
+File: navbar_page.js
+export class NavbarPage {
+  constructor(page) {
+    const italianoFlagLink = ' Lingua Italiano flag';
+    const ingleseFlagLink = 'flag Inglese';
+
+    this.page = page;
+
+    this.userIcon = page.locator('#kt_header_user_menu_toggle');
+    this.languageMenu = page.locator('.menu-item:has(a.link_lang) > a.menu-link').first();
+    this.englishLanguageSelection = page.locator('a.link_lang[href$="/language/en"]');
+    this.italianLanguageSelection = page.locator('a.link_lang[href$="/language/it"]');
+    this.logoutSelection = page.getByRole('link', { name: ' Logout' });
+  }
+
+  async waitForUserMenu() {
+    await this.userIcon.waitFor({ state: 'visible', timeout: 20000 });
+  }
+
+  async clickUserIcon() {
+    await this.userIcon.waitFor({ state: 'visible', timeout: 15000 });
+    await this.userIcon.click();
+  }
+
+  async openLanguageMenu() {
+    if (await this.italianLanguageSelection.isVisible()) {
+      return;
+    }
+    if (!(await this.languageMenu.isVisible())) {
+      await this.userIcon.waitFor({ state: 'visible', timeout: 15000 });
+      await this.userIcon.click();
+    }
+    await this.languageMenu.hover();
+  }
+
+  async isItalianActive() {
+    const cls = await this.italianLanguageSelection.getAttribute('class');
+    return (cls || '').includes('active');
+  }
+
+  async selectItalianLanguage() {
+    await this.openLanguageMenu();
+    await this.italianLanguageSelection.click();
+  }
+
+  async selectEnglishLanguage() {
+    await this.openLanguageMenu();
+    await this.englishLanguageSelection.click();
+  }
+
+  async isEnglishLanguageSelected() {
+    const cls = await this.englishLanguageSelection.getAttribute('class');
+    return (cls || '').includes('active');
+  }
+
+  async clickLogout() {
+    await this.logoutSelection.click();
+  }
+}
+```
+
+## Parameters
+
+Use only the following parameters from environment variables in the test scripts:
+
+E2E_BASE_URL=""
+E2E_LOGIN_URL=""
+E2E_HOME_URL="" 
+E2E_DASHBOARD_URL="" 
+E2E_CTS_URL="" 
+EMAIL=""
+PASSWORD=""
+E2E_SAVE_URL=""
+
+
+## Existing code
+
+When the test case has a step, a precondition or a postcondition that names a use case, reuse the functions below, passing null as reporter. Every file is shown as '// File: <use case>/<file name>' and lives in the folder of its use case: import it as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js'. Import only names that are exported there, and never import a file without calling it. The functions below are the available parent functions. If no shown function performs authentication, use the login page object model before the step. Never copy a placeholder or a comment-only function.
+
+```javascript
+// File: UC1/UC1_TC1.functions.js
+import { expect } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { LoginPage } from '../../models/page_object_models/login_page.js';
+
+export const precondition_notAuthenticated = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.open();
+  await expect(loginPage.loginLink).toBeVisible({ timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('Precondition verificata: utente non autenticato, link Login visibile', true);
+  }
+};
+
+export const step1_enterCredentials = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.clickLoginLink();
+  await loginPage.fillEmail(process.env.EMAIL);
+  await loginPage.fillPassword(process.env.PASSWORD);
+  await expect(loginPage.emailInput).toHaveValue(process.env.EMAIL, { timeout: 10000 });
+  await expect(loginPage.passwordInput).toHaveValue(process.env.PASSWORD, { timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('Credenziali corrette inserite nel form di login', true);
+  }
+};
+
+export const step2_clickLogin = async (page, reporter) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.clickLoginButton();
+  await loginPage.waitForAuthentication();
+  if (reporter) {
+    reporter.addStep('Tasto Login cliccato, autenticazione completata con successo', true);
+  }
+};
+
+export const step3_verifySuccess = async (page, reporter) => {
+  await expect(page).not.toHaveURL(/idp\.smartcityplatform/, { timeout: 10000 });
+  if (reporter) {
+    reporter.addStep('Autenticazione confermata: l\'utente non è più sulla pagina IDP', true);
+  }
+};
+// File: UC1/UC1_TC1.spec.js
+import { test } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import {
+  precondition_notAuthenticated,
+  step1_enterCredentials,
+  step2_clickLogin,
+  step3_verifySuccess
+} from './UC1_TC1.functions.js';
+
+test.describe('UC1_TC1 - Login con credenziali valide', () => {
+  test('Login con credenziali valide', async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase('UC1_TC1', 'Login con credenziali valide');
+
+    await precondition_notAuthenticated(page, reporter);
+    await step1_enterCredentials(page, reporter);
+    await step2_clickLogin(page, reporter);
+    await step3_verifySuccess(page, reporter);
+
+    reporter.onTestEnd(test, { status: 'passed' });
+  });
+});
+```
+
+
+## Instructions
+
+1. Analyze the test case provided and generate a Playwright test in JavaScript for it.
+2. The test starts from its precondition. When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as '../UC<Y>/UC<Y>_TC<Z>.functions.js', never as './UC<Y>_TC<Z>.functions.js', and call them with null as the second argument. Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }; never call reporter.addStep unconditionally. If the parent code shown does not contain this guard, do not copy that defect. Import a function only if it is exported with that exact name in that file; never import a file without calling it and never import from use cases that are not shown. A precondition must actually be executed: never represent it with an empty function, a comment-only function, or a placeholder. If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action. If the function you need is not exported there, build the step with the page object model: do not invent function names and do not copy the parent code into your file.
+3. When the precondition is a login, use the login page object model: await loginPage.login(process.env.EMAIL, process.env.PASSWORD) and then await loginPage.waitForAuthentication(). Never write the login form markup (input#email, input#password), never use page.locator for it and never open the identity provider URL directly. The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened. A precondition function must be self-contained: it must actually execute the authentication itself, either by calling an existing authentication function or by calling the login page object model directly. Never write a placeholder, a comment-only body, or a function that says login is handled elsewhere. Do not put the login only in the spec and expose a navigation helper with the name of the access step. If you reuse a parent function and its code does not authenticate, perform the login through the login page object model before using it.
+4. Interact with the DOM only through the page object models. Read them: each class describes a page or a section, with its locators and the actions it allows. Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes. When the test works on a page, first call the model method that opens it (open or gotoPage) unless a previous step already opened it. Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods. Import only page object model files that are listed above. Use only locators and methods declared in the model you imported: if the value you need is not exposed, call the method that returns it (getResultsCount, hasResults, getRowsCount, getRowText) instead of inventing a locator. Locators must identify one element: prefer the unambiguous method, do not rely on strict mode errors. Never call setInputFiles and never act on a file input directly: use the page object method that performs the upload and its confirmation. If a control belongs to a later step or section, first call the page object method that enters that step; do not assume that open() enters it. Do not reuse a locator from a different page. When the page object exposes a method that returns the needed value, use that method instead of assuming a locator property exists.
+5. Imports you must use:
+   * test and expect from '@playwright/test' in every file that uses them, including the functions file.
+   * TestResultReporter from '../../models/test-result-reporter.js'.
+   * page object models from '../../models/page_object_models/<file>.js'.
+   * parent functions from '../UC<Y>/UC<Y>_TC<Z>.functions.js'; never use './<file name>' for a parent and never use '../models/...' for a page object model.
+   * { DateTime } from 'luxon' only if you use DateTime; otherwise measure time with new Date().getTime(). Import every class you instantiate in that file: a class used without import is a runtime error.
+6. The test case is one: write the functions in "<TEST_CASE_ID>.functions.js" and the test in "<TEST_CASE_ID>.spec.js". Every function the spec calls must be exported with export const from the functions file. The functions file must not contain test(). Never use test.only or test.skip: the test must run.
+7. Never import a name and declare it again in the same file: the file would not compile. Do not redefine the functions provided in the prompt: import them and call them. Your functions file contains only the steps of the current test case.
+8. Assertions must retry: use await expect(locator).toBeVisible(), toHaveText(), toHaveCount(), await expect(page).toHaveURL(...). Do not use the boolean returned by isVisible() or isEnabled() as the only assertion. Every matcher receives its expected value as first argument, then the options: toHaveValue('x', { timeout: 10000 }), toHaveCount(1, { timeout: 10000 }); never pass the options object as the expected value. Assert the outcome the step describes (a count, a row, a text, a URL), never a container that is always visible such as the map container or the page body. After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed. Use an explicit timeout of 10000 on the assertions and 20000 only on a navigation or on an action that loads data: do not rely on the default 5 seconds for a slow page. For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page.
+9. After a login call waitForAuthentication(): it returns nothing, so never wrap it in expect(). If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification. Never assert the URL of a section the test does not navigate to. expect(page).toHaveURL accepts only a string or a RegExp. Use await expect(page).toHaveURL(/.../) or a literal string. Never pass a function to expect(page).toHaveURL: if you need a predicate, use await page.waitForURL(url => ...), then assert a persistent state. Never use expect(locator).toHaveURL and never assert E2E_LOGIN_URL.
+10. Read parameters only as process.env.<NAME>, never as bare variables such as E2E_LOGIN_URL, and never write their values in the code.
+11. After a search, a filter or a change of page size, wait for the data to refresh (waitForLoadState('networkidle') or the first row visible) before counting or asserting the results.
+12. Use the values of the test case verbatim. If a value is missing, take the first valid option exposed by the page object model: never invent a value, an index or a date.
+13. In reporter.addStep pass what you actually observed, never a copy of the expected result, and pass true only after an assertion that has already verified the step. Never use page.waitForTimeout. Never wait for an event (waitForEvent, waitForURL) without the action that triggers it. When a step starts a file download, wrap the single click in Promise.all([page.waitForEvent('download'), click]), never click the download action a second time, and assert the downloaded file.
+
+## Test case
+
+Here the test case to be converted into a Playwright script:
+
+Test Case ID: UC6_TC1
+Title: Logout utente con successo
+Use Case ID: UC6
+Priority: Alta
+Type: Positivo
+Preconditions: UC1
+Postconditions: L’utente è non è più autenticato ed è a conoscenza che l’operazione ha avuto successo
+Test Steps:
+  1. Step: Accedi al sistema come utente registrato
+Expected: La dashboard dell’utente viene visualizzata
+  2. Step: Clicca sul proprio nome utente in alto a destra e seleziona il tasto “Logout”
+Expected: Il processo di logout inizia
+  3. Step: Conferma l’intenzione di effettuare il logout
+Expected: Un messaggio di successo conferma la disconnessione
+
+## Final check
+
+Before answering, verify all of these:
+* Every function that accepts reporter wraps reporter.addStep in if (reporter).
+* Every precondition is actually executed; no empty or comment-only function exists.
+* No expect(page).toHaveURL(function) is present.
+* If a control belongs to a later step, the method that enters that step is called first.
+* Every parent import uses '../UC<Y>/UC<Y>_TC<Z>.functions.js'; every POM import uses '../../models/page_object_models/<file>.js'.
+* Every imported name is used and never declared again in the same file.
+* The first function of every test performs the login or the parent precondition.
+* A download is one click inside Promise.all, followed by an assertion on the file.
+* Every assertion targets a persistent state and uses a 10000 timeout.
+* Every test case provided has its own two files, complete, syntactically valid and named <TEST_CASE_ID>.functions.js and <TEST_CASE_ID>.spec.js.
+
+## Output format
+
+* Output only valid and runnable JavaScript code, no explanations.
+* One markdown code block per file, with the file name on its own line immediately before the block, exactly in this form:
+### <file name>
+```javascript
+...
+```
+* Do not wrap a block inside another block, do not write anything before the first file name line, and do not add text after the last block.
+* Never truncate a file: a syntax error or a missing file invalidates the whole suite, not only the test.
+* The spec creates and closes the reporter with this code, before and after the step calls. This block is a template, not a file: never output it as a separate file.
+```javascript
+const reporter = new TestResultReporter();
+reporter.setBrowserName(browserName);
+reporter.setTestCase("<TEST_CASE_ID>", "<title>");
+// step calls, in order
+reporter.onTestEnd(test, { status: "passed" });
+```
+
+2026-12-09 01:35:08,967 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 01:35:08,981 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: qwen3.8:27b (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 01:35:45,837 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2026-12-09 01:35:45,838 - test_code_generator.llm_client.ollama_client - INFO - {'model': 'qwen3.8:27b', 'created_at': '2026-12-09T01:35:45.837461228Z', 'message': {'role': 'assistant', 'content': "### UC6_TC1.functions.js\n```javascript\nimport { expect } from '@playwright/test';\n\nimport TestResultReporter from '../../models/test-result-reporter.js';\nimport { NavbarPage } from '../../models/page_object_models/navbar_page.js';\nimport {\n  precondition_notAuthenticated,\n  step1_enterCredentials,\n  step2_clickLogin,\n  step3_verifySuccess\n} from '../UC1/UC1_TC1.functions.js';\n\nexport const step1_login = async (page, reporter) => {\n  await precondition_notAuthenticated(page, null);\n  await step1_enterCredentials(page, null);\n  await step2_clickLogin(page, null);\n  await step3_verifySuccess(page, null);\n  if (reporter) {\n    reporter.addStep('Utente autenticato con successo, dashboard visualizzata', true);\n  }\n};\n\nexport const step2_selectLogout = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.waitForUserMenu();\n  await navbarPage.clickUserIcon();\n  await expect(navbarPage.logoutSelection).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep('Menu utente aperto, tasto Logout visibile, processo di logout iniziato', true);\n  }\n};\n\nexport const step3_confirmLogout = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.clickLogout();\n  await expect(navbarPage.userIcon).not.toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep('Logout confermato, icona utente non più visibile, disconnessione avvenuta', true);\n  }\n};\n```\n\n### UC6_TC1.spec.js\n```javascript\nimport { test } from '@playwright/test';\n\nimport TestResultReporter from '../../models/test-result-reporter.js';\nimport {\n  step1_login,\n  step2_selectLogout,\n  step3_confirmLogout\n} from './UC6_TC1.functions.js';\n\ntest.describe('UC6_TC1 - Logout utente con successo', () => {\n  test('Logout utente con successo', async ({ page, browserName }) => {\n    const reporter = new TestResultReporter();\n    reporter.setBrowserName(browserName);\n    reporter.setTestCase('UC6_TC1', 'Logout utente con successo');\n\n    await step1_login(page, reporter);\n    await step2_selectLogout(page, reporter);\n    await step3_confirmLogout(page, reporter);\n\n    reporter.onTestEnd(test, { status: 'passed' });\n  });\n});\n```", 'thinking': 'Let me analyze the test case UC6_TC1:\n\n- Title: Logout utente con successo\n- Preconditions: UC1 (login with valid credentials)\n- Postconditions: L\'utente non è più autenticato ed è a conoscenza che l\'operazione ha avuto successo\n- Steps:\n  1. Accedi al sistema come utente registrato → Expected: La dashboard dell\'utente viene visualizzata\n  2. Clicca sul proprio nome utente in alto a destra e seleziona il tasto "Logout" → Expected: Il processo di logout inizia\n  3. Conferma l\'intenzione di effettuare il logout → Expected: Un messaggio di successo conferma la disconnessione\n\nNow let me look at what I have:\n\n**Page Object Models:**\n- `NavbarPage` - has `userIcon`, `languageMenu`, `logoutSelection`, and methods like `clickUserIcon()`, `clickLogout()`, `waitForUserMenu()`\n\n**Existing code (UC1):**\n- `precondition_notAuthenticated` - opens login page, verifies login link visible\n- `step1_enterCredentials` - fills email and password\n- `step2_clickLogin` - clicks login button, waits for authentication\n- `step3_verifySuccess` - verifies not on IDP page\n\n**Parameters:**\n- E2E_BASE_URL, E2E_LOGIN_URL, E2E_HOME_URL, E2E_DASHBOARD_URL, E2E_CTS_URL, EMAIL, PASSWORD, E2E_SAVE_URL\n\n**Analysis:**\n\nStep 1: "Accedi al sistema come utente registrato" - This is the precondition UC1. I need to reuse the UC1 functions. The precondition is UC1, so I should import and call the UC1 functions.\n\nLooking at UC1 functions:\n- `precondition_notAuthenticated` - opens login page\n- `step1_enterCredentials` - fills credentials\n- `step2_clickLogin` - clicks login\n- `step3_verifySuccess` - verifies success\n\nSo for step 1, I need to call all four UC1 functions in sequence.\n\nStep 2: "Clicca sul proprio nome utente in alto a destra e seleziona il tasto \'Logout\'" - Use NavbarPage: `clickUserIcon()` then `clickLogout()`.\n\nStep 3: "Conferma l\'intenzione di effettuare il logout" - This implies there\'s a confirmation dialog. But looking at the NavbarPage, there\'s no confirmation method. The `clickLogout()` method just clicks the logout link. \n\nWait, let me re-read the NavbarPage. It has:\n- `clickUserIcon()` - clicks the user icon\n- `clickLogout()` - clicks the logout selection\n\nThere\'s no confirmation dialog method in the NavbarPage. The test case says "Conferma l\'intenzione di effettuare il logout" with expected "Un messaggio di successo conferma la disconnessione".\n\nSince the page object model doesn\'t expose a confirmation dialog method, I need to work with what\'s available. The `clickLogout()` method clicks the logout link. Perhaps the confirmation is part of the click action itself, or perhaps the logout is immediate.\n\nLooking at the instructions: "Interact with the DOM only through the page object models." and "Choose the method whose name matches the step; if no method matches exactly, use the closest existing one and assert what the model exposes."\n\nThe NavbarPage has `clickLogout()` which clicks the logout link. There\'s no separate confirmation method. So I\'ll use `clickLogout()` for step 2 (clicking logout) and for step 3, since there\'s no confirmation method in the POM, I\'ll need to handle it differently.\n\nWait, let me re-read the steps:\n- Step 2: "Clicca sul proprio nome utente in alto a destra e seleziona il tasto \'Logout\'" → This is clicking user icon + selecting logout\n- Step 3: "Conferma l\'intenzione di effettuare il logout" → This is confirming\n\nBut the POM only has `clickLogout()` which does `this.logoutSelection.click()`. There\'s no confirmation dialog method.\n\nGiven the constraint "Interact with the DOM only through the page object models" and "Never call page.locator, page.getByText, page.getByRole, page.getByLabel, page.evaluate or document.querySelector, and never invent selectors or methods", I can only use what\'s in the NavbarPage.\n\nThe closest I can do is:\n- Step 2: `clickUserIcon()` then `clickLogout()` - this selects the logout button\n- Step 3: Since there\'s no confirmation method, and the expected result is "Un messaggio di successo conferma la disconnessione", I should assert the post-logout state.\n\nActually, wait. Let me re-think. The `clickLogout()` method clicks the logout link. In many applications, clicking logout directly logs you out without a confirmation. The "confirmation" step might just be the act of clicking the logout button itself (i.e., the click IS the confirmation).\n\nBut the test case explicitly separates step 2 (select logout) and step 3 (confirm). This suggests there might be a confirmation dialog. However, since the POM doesn\'t expose one, I\'ll treat the `clickLogout()` as the confirmation action (step 3), and step 2 as just clicking the user icon to reveal the menu.\n\nActually, re-reading more carefully:\n- Step 2: "Clicca sul proprio nome utente in alto a destra e seleziona il tasto \'Logout\'" - Click user icon AND select logout button\n- Step 3: "Conferma l\'intenzione di effettuare il logout" - Confirm\n\nHmm, but the POM\'s `clickLogout()` just clicks the logout link. There\'s no separate "select" vs "confirm" in the POM.\n\nI think the most reasonable interpretation given the POM constraints is:\n- Step 2: `clickUserIcon()` to open the menu, then the logout option is visible (assert it\'s visible)\n- Step 3: `clickLogout()` to actually perform the logout (this IS the confirmation), then assert the post-logout state\n\nFor the post-logout assertion, I should verify the user is no longer authenticated. The expected result is "Un messaggio di successo conferma la disconnessione". Since I can\'t use page.locator or getByText, and the POM doesn\'t expose a success message locator, I should assert a persistent state.\n\nLooking at the instructions: "For negative cases assert the visible error or feedback exposed by the page object model, not only that you remained on the same page."\n\nBut this is a positive case. The postcondition says "L\'utente non è più autenticato". I can assert that the user icon is no longer visible, or that the URL has changed to the login page.\n\nWait, instruction 9 says: "If you add an explicit assertion, assert the existing locator navbarPage.userIcon; never assert a section URL (dashboard, home, ...) and never assert a success toast or notification."\n\nSo I should assert `navbarPage.userIcon` is NOT visible after logout. That makes sense - after logout, the user icon should disappear.\n\nLet me also check: "Never assert E2E_LOGIN_URL" - so I can\'t assert the URL is the login URL.\n\nOK so my plan:\n- Step 1 (precondition UC1): Call all 4 UC1 functions\n- Step 2: `clickUserIcon()` then assert logout is visible (but wait, I can\'t use page.locator... I can use the POM\'s locator though)\n\nActually, looking at the POM again:\n```javascript\nthis.logoutSelection = page.locator(\'a.link_lang[href$="/language/it"]\');\n```\n\nWait no, that\'s the Italian language selection. Let me re-read:\n\n```javascript\nthis.logoutSelection = page.getByRole(\'link\', { name: \' Logout\' });\n```\n\nOK so `logoutSelection` is the logout link. I can assert it\'s visible using `expect(navbarPage.logoutSelection).toBeVisible()`.\n\nLet me structure the functions:\n\n**UC6_TC1.functions.js:**\n\n```javascript\nimport { expect } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport { NavbarPage } from \'../../models/page_object_models/navbar_page.js\';\nimport {\n  precondition_notAuthenticated,\n  step1_enterCredentials,\n  step2_clickLogin,\n  step3_verifySuccess\n} from \'../UC1/UC1_TC1.functions.js\';\n\nexport const step1_login = async (page, reporter) => {\n  await precondition_notAuthenticated(page, null);\n  await step1_enterCredentials(page, null);\n  await step2_clickLogin(page, null);\n  await step3_verifySuccess(page, null);\n  if (reporter) {\n    reporter.addStep(\'Utente autenticato con successo, dashboard visualizzata\', true);\n  }\n};\n\nexport const step2_selectLogout = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.waitForUserMenu();\n  await navbarPage.clickUserIcon();\n  await expect(navbarPage.logoutSelection).toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'Menu utente aperto, tasto Logout visibile\', true);\n  }\n};\n\nexport const step3_confirmLogout = async (page, reporter) => {\n  const navbarPage = new NavbarPage(page);\n  await navbarPage.clickLogout();\n  await expect(navbarPage.userIcon).not.toBeVisible({ timeout: 10000 });\n  if (reporter) {\n    reporter.addStep(\'Logout confermato, icona utente non più visibile\', true);\n  }\n};\n```\n\nWait, but instruction 3 says: "The first function of the spec must call the precondition (parent function or login) before any other step: never start from an element of a page that was not opened."\n\nAnd: "If the precondition is a logged-in user and no existing function performs authentication, authenticate through the login page object model before any other action."\n\nThe precondition IS UC1, and UC1 functions DO perform authentication. So I should call them.\n\nBut wait, instruction 2 says: "When the precondition names a use case, reuse the functions shown in the existing code: import them from the parent use case folder as \'../UC<Y>/UC<Y>_TC<Z>.functions.js\'"\n\nSo I import from \'../UC1/UC1_TC1.functions.js\'.\n\nNow, the instruction also says: "call them with null as the second argument" - so I pass null as reporter.\n\nLet me also check: "Every function that accepts reporter must wrap every reporter.addStep(...) call in if (reporter) { ... }"\n\nMy functions do this. Good.\n\nLet me also verify: "Never import a name and declare it again in the same file" - I\'m importing the UC1 functions and calling them, not redeclaring them. Good.\n\n"Import only names that are exported there" - All four functions are exported. Good.\n\n"never import a file without calling it" - I call all four. Good.\n\nNow for the spec file:\n\n```javascript\nimport { test } from \'@playwright/test\';\nimport TestResultReporter from \'../../models/test-result-reporter.js\';\nimport {\n  step1_login,\n  step2_selectLogout,\n  step3_confirmLogout\n} from \'./UC6_TC1.functions.js\';\n\ntest.describe(\'UC6_TC1 - Logout utente con successo\', () => {\n  test(\'Logout utente con successo\', async ({ page, browserName }) => {\n    const reporter = new TestResultReporter();\n    reporter.setBrowserName(browserName);\n    reporter.setTestCase(\'UC6_TC1\', \'Logout utente con successo\');\n\n    await step1_login(page, reporter);\n    await step2_selectLogout(page, reporter);\n    await step3_confirmLogout(page, reporter);\n\n    reporter.onTestEnd(test, { status: \'passed\' });\n  });\n});\n```\n\nWait, I need to double-check the import path for the functions file. The spec is in the UC6 folder, and the functions file is also in the UC6 folder. So `./UC6_TC1.functions.js` is correct for the spec importing its own functions.\n\nFor the functions file importing UC1 functions: `../UC1/UC1_TC1.functions.js` - correct.\n\nFor the functions file importing NavbarPage: `../../models/page_object_models/navbar_page.js` - correct.\n\nLet me verify the final checklist:\n- ✅ Every function that accepts reporter wraps reporter.addStep in if (reporter)\n- ✅ Every precondition is actually executed (UC1 functions are called)\n- ✅ No expect(page).toHaveURL(function) is present\n- ✅ Every parent import uses \'../UC1/UC1_TC1.functions.js\'\n- ✅ Every POM import uses \'../../models/page_object_models/navbar_page.js\'\n- ✅ Every imported name is used and never declared again\n- ✅ The first function performs the login (calls UC1 functions)\n- ✅ No download involved\n- ✅ Every assertion targets a persistent state and uses a 10000 timeout\n- ✅ Two files: UC6_TC1.functions.js and UC6_TC1.spec.js\n\nOne more thing - instruction 8 says: "After an action that closes a menu or changes the page, assert a state that persists (URL, row count, text, class), never the menu item that the action just closed."\n\nIn step3_confirmLogout, after clicking logout, the page changes (user is logged out). I assert `navbarPage.userIcon` is NOT visible - this is a persistent state (the user is no longer logged in). Good.\n\nIn step2_selectLogout, I assert `navbarPage.logoutSelection` is visible - this is the state after opening the menu. The menu is open, so the logout link is visible. This is fine because I\'m asserting the state AFTER the action (opening the menu), not after closing it.\n\nActually wait - let me reconsider step 2 and 3. The test case says:\n- Step 2: "Clicca sul proprio nome utente in alto a destra e seleziona il tasto \'Logout\'" → Expected: "Il processo di logout inizia"\n- Step 3: "Conferma l\'intenzione di effettuare il logout" → Expected: "Un messaggio di successo conferma la disconnessione"\n\nSo step 2 is: click user icon + select logout (the process starts)\nStep 3 is: confirm (the actual logout happens)\n\nGiven the POM, `clickUserIcon()` opens the menu, and `clickLogout()` clicks the logout link. There\'s no separate "confirm" action in the POM.\n\nI think the most reasonable mapping is:\n- Step 2: `clickUserIcon()` → menu opens, logout is visible (process starts)\n- Step 3: `clickLogout()` → actual logout happens (confirmation)\n\nThis makes sense. The "confirmation" is the act of clicking the logout button.\n\nLet me finalize my code.'}, 'done': True, 'done_reason': 'stop', 'total_duration': 36823039573, 'load_duration': 4707387553, 'prompt_eval_count': 3754, 'prompt_eval_duration': 1549513000, 'eval_count': 3813, 'eval_duration': 30550800000}
+2026-12-09 01:35:45,838 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/ps "HTTP/1.1 200 OK"
+2026-12-09 01:35:45,839 - test_code_generator.llm_client.ollama_client - INFO - Model qwen3.8:27b loaded with 100% in VRAM (100 = no CPU offload)
+2026-12-09 01:35:45,863 - __main__ - INFO - Generated code for test case UC6_TC1
+2026-12-09 01:35:45,863 - test_code_generator.repair.javascript_code_repair - INFO - Extracting JavaScript code blocks
+2026-12-09 01:35:45,864 - __main__ - INFO - Successfully processed test case UC6_TC1
+2026-12-09 01:35:45,869 - __main__ - INFO - Completed processing use case: UC6
+2026-12-09 01:35:45,869 - __main__ - INFO - Orchestrator execution completed
+2026-12-09 01:35:45,873 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/show "HTTP/1.1 200 OK"
+2026-12-09 01:35:45,886 - test_code_generator.llm_client.ollama_client - INFO - OllamaClient initialized with model: qwen3.8:27b (num_ctx: 32768, thinking disabled: False, offloading allowed: True, keep_alive: 30m)
+2026-12-09 01:35:45,889 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/generate "HTTP/1.1 200 OK"
+2026-12-09 01:35:45,889 - test_code_generator.llm_client.ollama_client - INFO - Model qwen3.8:27b released

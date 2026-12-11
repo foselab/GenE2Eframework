@@ -1,0 +1,17 @@
+import { test } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { enterNewPassword, confirmNewPassword, verifySuccess } from './UC1_TC3.functions.js';
+
+test("UC1_TC3 - Cambio della prima password di accesso", async ({ page, browserName }) => {
+    const reporter = new TestResultReporter();
+    reporter.setBrowserName(browserName);
+    reporter.setTestCase("UC1_TC3", "Cambio della prima password di accesso");
+
+    await enterNewPassword(page, reporter);
+    await confirmNewPassword(page, reporter);
+    await verifySuccess(page, reporter);
+
+    reporter.onTestEnd(test, { status: "passed" });
+});

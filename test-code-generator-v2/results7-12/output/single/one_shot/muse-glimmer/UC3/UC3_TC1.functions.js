@@ -1,0 +1,35 @@
+import { expect } from '@playwright/test';
+
+import TestResultReporter from '../../models/test-result-reporter.js';
+
+import { SidebarPage } from '../../models/page_object_models/sidebar_page.js';
+
+import { CensusSheetPage } from '../../models/page_object_models/census_sheet_page.js';
+
+import { insertCredentials, clickLogin, verifySuccessMessage } from '../UC1/UC1_TC1.functions.js';
+
+export const loginPrecondition = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    await insertCredentials(page, null);
+    await clickLogin(page, null);
+    await verifySuccessMessage(page, null);
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC3_TC1_ID1', 'Accedi alla piattaforma e autenticati correttamente', 'La dashboard principale viene visualizzata', 'Dashboard visualizzata', true, '', executionTime);
+    }
+};
+
+export const openCensusSheetSection = async function(page, reporter) {
+    const startTime = new Date().getTime();
+    const sidebar = new SidebarPage(page);
+    const censusPage = new CensusSheetPage(page);
+
+    await sidebar.clickCensusSheetLink();
+    await expect(censusPage.searchInput).toBeVisible({ timeout: 10000 });
+
+    const executionTime = (new Date().getTime() - startTime) / 1000;
+    if (reporter) {
+        reporter.addStep('UC3_TC1_ID2', 'Seleziona la voce del menù laterale relativa alle schede censimento', 'La sezione delle schede censimento si apre correttamente', 'Sezione schede censimento aperta', true, '', executionTime);
+    }
+};
