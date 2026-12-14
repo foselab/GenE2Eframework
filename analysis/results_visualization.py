@@ -48,7 +48,7 @@ from matplotlib.patches import Patch
 from scipy import stats
 
 # ---- parameters -------------------------------------------------------------------------------------------
-DATA_DIR = Path('data/results7-12')                                     # summary workbooks + output/ reports
+DATA_DIR = Path('../test-code-generator-v2/results7-12')                # summary workbooks + output/ reports
 TEST_CASES_DIR = Path('../test-code-generator-v2/input_files/test_cases')  # input test cases (batch sizes)
 OUT_DIR = Path('plots')
 OUT_DIR.mkdir(parents=True, exist_ok=True)
