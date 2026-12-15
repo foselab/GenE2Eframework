@@ -17,6 +17,9 @@ the expected identifier is extracted from the malformed suite. The metrics are c
 scripts (same text extraction, preprocessing, BLEU smoothing, ROUGE stemming, embedding model and text template),
 so that the values of the pairs that were already correct are unchanged.
 
+The references UC24_TC1 and UC26_TC1 are the official baseline test cases, rebuilt verbatim from the baseline
+spreadsheets by `build_reference_json.py` (the previous versions had been written by hand; see that script).
+
 Usage (from this folder):  python eq2_metrics_fixed_pairs.py [--no-embedding]
 Requirements: nltk, rouge-score, pandas (and sentence-transformers for the embedding cosine).
 Output: ../Results (fixed pairs)/eq2_pairs.csv (one row per comparison) and eq2_summary_by_strategy.csv.
